@@ -109,10 +109,33 @@ dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
 .x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
 .x svg{width:20px;height:20px}
 </style>
-<header class="band top"><div class="col">
+<style>
+.top{padding-top:60px;padding-bottom:0}
+.hd{position:relative;min-height:104px}
+.who{position:relative;z-index:2}
+.who button{background:var(--bg)}
+.bola{position:absolute;right:0;top:16px;z-index:1;width:92px;height:92px;border-radius:50%;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 15px;gap:0;
+  background:radial-gradient(circle at 34% 28%,#ff6a7e 0,#d81a38 38%,#9a0c26 100%);box-shadow:inset 0 0 0 2px rgba(242,193,78,.55),0 8px 18px rgba(0,0,0,.35)}
+.bola::before{content:"";position:absolute;top:-7px;left:50%;width:24px;height:11px;margin-left:-12px;border-radius:3px 3px 1px 1px;background:linear-gradient(#f7d77a,#c9951d)}
+.bola::after{content:"";position:absolute;left:17px;top:22px;width:20px;height:11px;border-radius:50%;background:#fff;opacity:.28;transform:rotate(-30deg)}
+.bola small{font:700 11px/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em;opacity:.92;position:relative;z-index:1}
+.bola b{font:850 19px/1.15 Archivo,sans-serif;position:relative;z-index:1;white-space:nowrap}
+.bola b.sm{font-size:14px}
+.bola:focus-visible{outline-color:var(--gold)}
+.sumP{margin:2px 0 10px;padding-right:100px}
+.sumP .sum{margin:0}
+.chips{padding-top:12px;padding-right:10px}
+.filt button{position:relative}
+.filt .n{position:absolute;top:-9px;right:-3px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#103d30;font:800 12px/22px Archivo,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.filt .n.z{background:rgba(255,255,255,.28);color:var(--ink)}
+</style>
+<header class="band top"><div class="col hd">
   <div class="topbar"><h1>Mis boletos</h1><div class="who" id="who" hidden><span id="whoMail"></span><button id="logout">Salir</button></div></div>
-  <div class="sum" id="sum" hidden><b id="sJug">0,00 €</b> jugados · <b class="g" id="sPre">0,00 €</b> ganados · <b id="sPen">0</b> <span id="sPenL">pendientes</span></div>
-  <div class="note" id="storeNote">Conectando…</div>
+  <button type="button" class="bola" id="bola" hidden aria-expanded="false" aria-controls="sumP" aria-label="Total jugado. Pulsa para ver lo ganado"><small>Jugado</small><b id="sJug">0,00 €</b></button>
+  <div class="sumP" id="sumP" hidden>
+    <div class="sum"><b class="g" id="sPre">0,00 €</b> ganados</div>
+    <div class="note" id="storeNote">Conectando…</div>
+  </div>
 </div></header>
 <section class="band" id="authBox" hidden>
   <div class="card auth">
@@ -188,10 +211,10 @@ dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
 </style>
 <section aria-labelledby="lT">
   <div class="filt"><h2 id="lT">Tu taco</h2><div class="chips">
-    <button aria-pressed="true" data-f="all">Todos</button>
-    <button aria-pressed="false" data-f="pend">Pendientes</button>
-    <button aria-pressed="false" data-f="win">Premiados</button>
-    <button aria-pressed="false" data-f="done">Sin premio</button>
+    <button aria-pressed="true" data-f="all">Todos<i class="n" data-n="all">0</i></button>
+    <button aria-pressed="false" data-f="pend">Pendientes<i class="n" data-n="pend">0</i></button>
+    <button aria-pressed="false" data-f="win">Premiados<i class="n" data-n="win">0</i></button>
+    <button aria-pressed="false" data-f="done">Sin premio<i class="n" data-n="done">0</i></button>
   </div></div>
   <div class="list" id="list"><div class="empty">Cargando tus boletos…</div></div>
 </section>
@@ -383,8 +406,11 @@ function render(){
   $('list').innerHTML=vis.length?vis.map(card).join(''):`<div class="empty">${tickets.length?'Nada en este filtro.':'Aún no has guardado ningún boleto. Añade tu primer décimo con el formulario.'}</div>`;
   const jug=tickets.reduce((s,t)=>s+(Number(t.importe)||0),0),pre=tickets.reduce((s,t)=>s+(t.estado==='premiado'?Number(t.premio)||0:0),0);
   const pend=tickets.filter(t=>state(t)==='pend');
-  $('sJug').textContent=eur(jug);$('sPre').textContent=eur(pre);$('sPen').textContent=pend.length;
-  $('sPenL').textContent=pend.length===1?'pendiente':'pendientes';renderTiles()}
+  const sj=eur(jug);$('sJug').textContent=sj;$('sJug').classList.toggle('sm',sj.length>8);$('sPre').textContent=eur(pre);
+  const cnt={all:tickets.length,pend:pend.length,win:tickets.filter(t=>state(t)==='win').length,done:tickets.filter(t=>state(t)==='done').length};
+  for(const n of document.querySelectorAll('.filt .n')){const v=cnt[n.dataset.n]||0;n.textContent=v;n.classList.toggle('z',!v)}
+  renderTiles()}
+$('bola').onclick=()=>{const p=$('sumP'),o=p.hidden;p.hidden=!o;$('bola').setAttribute('aria-expanded',o)};
 $('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.d){const t=tickets.find(x=>x.id===b.dataset.d);if(!t)return;
     try{await store.del(t.id);toast('Boleto borrado',()=>store.restore(t))}catch{toast('No se pudo borrar')}}
@@ -442,7 +468,7 @@ async function load(){
     const ids=[...new Set(tickets.filter(t=>t.estado!=='pendiente'||days(t.fecha)<=0).map(t=>t.juego+'_'+t.fecha))];
     sorteos={};if(ids.length)for(const s of chk(await sb.from('loteria_sorteos').select('id,datos').in('id',ids)))sorteos[s.id]=s.datos||{};
     $('storeNote').textContent='Guardado en tu cuenta · se comprueba el día de cada sorteo.'}
-  catch{$('storeNote').textContent='No se han podido cargar tus boletos. Revisa la conexión.'}
+  catch{$('storeNote').textContent='No se han podido cargar tus boletos. Revisa la conexión.';$('sumP').hidden=false;$('bola').setAttribute('aria-expanded',true)}
   render()}
 const store={
   add:async t=>{const row=chk(await sb.from('loteria_boletos').insert(t).select(COLS).single());await load();return row},
@@ -494,7 +520,7 @@ $('af').onsubmit=async e=>{e.preventDefault();$('aErr').textContent='';$('aOk').
   $('aGo').disabled=false};
 $('logout').onclick=async()=>{await sb.auth.signOut();tickets=[];render();show(null)};
 function show(u){user=u;
-  $('authBox').hidden=!!u;$('app').hidden=!u;$('who').hidden=!u;$('sum').hidden=!u;$('scanBox').hidden=!u;
+  $('authBox').hidden=!!u;$('app').hidden=!u;$('who').hidden=!u;$('bola').hidden=!u;if(!u)$('sumP').hidden=true;$('scanBox').hidden=!u;
   if(u){$('whoMail').textContent=u.email||'';setMode('in');load()}
   else $('storeNote').textContent='Entra con tu correo para ver tus boletos.'}
 setGame(game);
