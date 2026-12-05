@@ -367,20 +367,32 @@ function readForm(){const g=G[game],f=$('fecha').value;
     if(!aps.length)throw'Añade al menos una apuesta.';
     Object.assign(t,{apuestas:aps,importe:Number($('importe').value)||+(aps.length*g.p).toFixed(2)})}
   return t}
-function resetForm(){closeSheet();editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
+function resetForm(){closeSheet();dupWarned=null;editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
   $('numero').value='';$('decimos').value=1;$('parte').value=100;$('notas').value='';$('err').textContent='';setGame(game)}
 function openSheet(){const d=$('sheet');if(!d.open)d.showModal()}
 function closeSheet(){const d=$('sheet');if(d.open)d.close()}
 $('sheetX').onclick=closeSheet;
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet()});
-$('sheet').addEventListener('close',()=>{editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;$('err').textContent=''});
-function openAdd(k){editId=null;$('editActs').hidden=true;$('save').textContent='Guardar boleto';$('numero').value='';$('decimos').value=1;$('parte').value=100;$('notas').value='';$('err').textContent='';setGame(k);$('fT').textContent='Añadir · '+G[k].n;openSheet()}
+$('sheet').addEventListener('close',()=>{dupWarned=null;editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;$('err').textContent=''});
+function openAdd(k){dupWarned=null;editId=null;$('editActs').hidden=true;$('save').textContent='Guardar boleto';$('numero').value='';$('decimos').value=1;$('parte').value=100;$('notas').value='';$('err').textContent='';setGame(k);$('fT').textContent='Añadir · '+G[k].n;openSheet()}
 $('tiles').onclick=e=>{const m=e.target.closest('[data-more]');
   if(m){moreOpen=!moreOpen;$('more').hidden=!moreOpen;m.setAttribute('aria-expanded',moreOpen);$('moreT').textContent=moreOpen?'Menos juegos':'Más juegos';return}
   const b=e.target.closest('button[data-g]');if(b)openAdd(b.dataset.g)};
 $('cancelEdit').onclick=resetForm;
+/* ---------- boletos repetidos ---------- */
+let dupWarned=null;
+const npOf=n=>(String(n||'').match(/nº participación\s+(\S+)/i)||[])[1]||'';
+const apSig=a=>JSON.stringify((a||[]).map(x=>[[...(x.n||[])].map(Number).sort((p,q)=>p-q),[...(x.x||[])].map(Number).sort((p,q)=>p-q)]).sort());
+function findDup(t,skip){return tickets.find(o=>o.id!==skip&&o.juego===t.juego&&o.fecha===t.fecha&&(G[t.juego].lot
+  ?(String(o.numero)===String(t.numero)&&!(npOf(o.notas)&&npOf(t.notas)&&npOf(o.notas)!==npOf(t.notas)))
+  :apSig(o.apuestas)===apSig(t.apuestas)))}
+const dupSig=t=>[t.juego,t.fecha,t.numero,npOf(t.notas),apSig(t.apuestas)].join('|');
+function dupCheck(t,skip){const d=findDup(t,skip);if(!d)return false;dupWarned=dupSig(t);
+  $('err').textContent=`⚠ Ya tienes este boleto guardado (${G[d.juego].n}, ${fmtD(d.fecha)}${d.numero?' · '+d.numero:''}). Si es otro distinto, pulsa «Guardar igualmente».`;
+  $('save').textContent='Guardar igualmente';return true}
 $('f').onsubmit=async e=>{e.preventDefault();let t;
   try{t=readForm()}catch(m){$('err').textContent=m;return}
+  if(dupWarned!==dupSig(t)&&dupCheck(t,editId))return;
   $('err').textContent='';Object.assign(t,{estado:'pendiente',premio:null,detalle:null,comprobado:null});
   $('save').disabled=true;
   try{if(editId)await store.upd(editId,t);else await store.add(t);toast(editId?'Boleto actualizado':'Boleto guardado');resetForm()}
@@ -485,6 +497,7 @@ $('scanIn').onchange=$('scanCam').onchange=async e=>{const file=e.target.files[0
     fillFrom(r);
     $('fT').textContent='Revisa el boleto · '+G[game].n;openSheet();
     $('err').textContent=r.aviso?'Ojo: '+String(r.aviso).slice(0,160):'';
+    try{dupCheck(readForm(),null)}catch{}
     closeBusy()}
   catch(er){scanMsg(typeof er==='string'?er:'No he podido leer el boleto. Prueba con más luz y el boleto entero en la foto.')}
   finally{$('scanBtn').disabled=false}};
