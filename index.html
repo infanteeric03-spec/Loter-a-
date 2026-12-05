@@ -171,19 +171,23 @@ textarea{min-height:64px;resize:vertical}
 </section>
 
 <style>
-.filt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center}
-.filt h2{margin:0 auto 0 0}
+.filt{margin-bottom:14px}
+.filt h2{margin:0 0 10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none}
 .filt button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 12px;min-height:40px;font-size:14px}
 .filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .list{display:grid;gap:14px}
-.t{display:grid;grid-template-columns:86px minmax(0,1fr);background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.t{display:grid;grid-template-columns:132px minmax(0,1fr);background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
 .t.win{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
-.stub{background:var(--c,var(--red));color:#fff;padding:12px 8px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;position:relative}
+.stub{grid-row:1/3;background:var(--c,var(--red));color:#fff;padding:16px 10px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;gap:10px;position:relative}
 .stub::after{content:"";position:absolute;right:-5px;top:0;bottom:0;width:10px;background:radial-gradient(circle,var(--bg) 3.5px,transparent 4px) 0 0/10px 12px repeat-y}
-.stub .g{font:800 12px/1.15 Archivo,sans-serif;font-stretch:105%;text-transform:uppercase;letter-spacing:.04em}
-.stub .d{font:850 28px/1 Archivo,sans-serif}
-.stub .m{font-size:12px;text-transform:capitalize}
-.body{padding:14px 16px 12px 22px}
+.stub .g{font:800 12px/1.2 Archivo,sans-serif;font-stretch:105%;text-transform:uppercase;letter-spacing:.02em;overflow-wrap:normal;hyphens:none;text-wrap:balance}
+.stub .dt{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.stub .d{font:850 36px/1 Archivo,sans-serif}
+.stub .m,.stub .w{font-size:13px;text-transform:capitalize;opacity:.92}
+.body{padding:16px 14px 6px 24px}
 .num{font-weight:850;font-size:clamp(30px,5vw,40px);line-height:1;letter-spacing:.1em;font-stretch:125%}
 .balls{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
 .ball{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px Archivo,sans-serif;border:1.5px solid var(--line);background:var(--bg)}
@@ -196,20 +200,28 @@ textarea{min-height:64px;resize:vertical}
 .chip.no{color:var(--mute)}
 .prize{font:850 22px Archivo,sans-serif;color:var(--ok);white-space:nowrap}
 .det{font-size:14px;margin-top:6px}
-.tools{position:absolute;top:8px;right:8px;display:flex;gap:4px}
-.tools button{border:0;background:transparent;color:var(--mute);min-width:44px;min-height:36px;border-radius:8px;font-size:13px}
+.tools{grid-column:2;display:flex;justify-content:flex-end;gap:2px;padding:0 8px 8px}
+.tools button{border:0;background:transparent;color:var(--mute);min-width:56px;min-height:44px;border-radius:10px;font-size:14px;font-weight:600}
 .tools button:hover{background:var(--bg);color:var(--ink)}
 .res{font-size:13px;color:var(--mute);margin-top:6px}
 .empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
-@media(max-width:600px){.t{grid-template-columns:64px minmax(0,1fr)}.stub .d{font-size:22px}.tools{position:static;justify-content:flex-end;padding:0 6px 6px}.body{padding-left:18px}}
+@media(max-width:600px){
+.t{grid-template-columns:minmax(0,1fr)}
+.stub{grid-row:auto;flex-direction:row;justify-content:space-between;align-items:center;text-align:left;padding:12px 18px}
+.stub::after{right:0;left:0;top:auto;bottom:-5px;width:auto;height:10px;background:radial-gradient(circle,var(--bg) 3.5px,transparent 4px) 0 0/12px 10px repeat-x}
+.stub .g{font-size:13px}
+.stub .dt{flex-direction:row;align-items:baseline;gap:6px;white-space:nowrap}
+.stub .d{font-size:26px}
+.body{padding:20px 18px 4px}
+.tools{grid-column:1;padding:0 10px 10px}}
 </style>
 <section aria-labelledby="lT">
-  <div class="filt"><h2 id="lT">Tu taco</h2>
+  <div class="filt"><h2 id="lT">Tu taco</h2><div class="chips">
     <button aria-pressed="true" data-f="all">Todos</button>
     <button aria-pressed="false" data-f="pend">Pendientes</button>
     <button aria-pressed="false" data-f="win">Premiados</button>
     <button aria-pressed="false" data-f="done">Sin premio</button>
-  </div>
+  </div></div>
   <div class="list" id="list"><div class="empty">Cargando tus boletos…</div></div>
 </section>
 </div></main>
@@ -329,7 +341,7 @@ function card(t){const g=G[t.juego]||G.nacional,d=parse(t.fecha),s=state(t),r=so
   let res='';if(r){if(g.lot&&r.primero)res=`Gordo/1.º: <b>${esc(r.primero)}</b>${r.segundo?` · 2.º: ${esc(r.segundo)}`:''}${r.reintegros?` · reintegros: ${esc([].concat(r.reintegros).join(', '))}`:''}`;
     else if(r.numeros)res=`Combinación ganadora: ${esc(r.numeros.join(' '))}${r.complementario!=null?` · C ${esc(r.complementario)}`:''}${r.reintegro!=null?` · R ${esc(r.reintegro)}`:''}${r.estrellas?` · ★ ${esc(r.estrellas.join(' '))}`:''}${r.clave!=null?` · clave ${esc(r.clave)}`:''}`}
   return `<article class="t${s==='win'?' win':''}" style="--c:${g.c}">
-  <div class="stub"><span class="g">${esc(g.n)}</span><span><span class="d">${d.getDate()}</span><br><span class="m">${d.toLocaleDateString('es-ES',{month:'short',year:'2-digit'})}</span></span><span class="m">${d.toLocaleDateString('es-ES',{weekday:'short'})}</span></div>
+  <div class="stub"><span class="g">${esc(g.n)}</span><span class="dt"><span class="w">${d.toLocaleDateString('es-ES',{weekday:'short'})}</span><span class="d">${d.getDate()}</span><span class="m">${d.toLocaleDateString('es-ES',{month:'short',year:'2-digit'}).replace(/\s+/g,' ')}</span></span></div>
   <div class="body">${main}
    <div class="status">${st}</div>
    ${t.detalle?`<div class="det">${esc(t.detalle)}</div>`:''}
@@ -403,7 +415,7 @@ async function load(){
   try{tickets=chk(await sb.from('loteria_boletos').select(COLS).order('fecha'));
     const ids=[...new Set(tickets.filter(t=>t.estado!=='pendiente'||days(t.fecha)<=0).map(t=>t.juego+'_'+t.fecha))];
     sorteos={};if(ids.length)for(const s of chk(await sb.from('loteria_sorteos').select('id,datos').in('id',ids)))sorteos[s.id]=s.datos||{};
-    $('storeNote').textContent='Guardado en tu cuenta · se comprueba cada noche tras los sorteos.'}
+    $('storeNote').textContent='Guardado en tu cuenta · se comprueba el día de cada sorteo.'}
   catch{$('storeNote').textContent='No se han podido cargar tus boletos. Revisa la conexión.'}
   render()}
 const store={
