@@ -222,6 +222,8 @@ dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
 dialog#pick,dialog#busy{border:1px solid var(--line);padding:0;background:var(--bg);color:var(--ink);border-radius:22px}
 dialog#pick::backdrop,dialog#busy::backdrop{background:rgba(0,0,0,.6)}
 dialog#pick{width:min(420px,calc(100% - 24px));margin:auto auto 12px}
+.keep{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--goldbg);border:1px solid rgba(242,193,78,.45);font-size:14px;line-height:1.4}
+.keep svg{width:20px;height:20px;flex:none;color:var(--gold);margin-top:1px}
 .pickin{padding:14px;display:grid;gap:8px}
 .pickin h2{font-size:18px;margin:4px 4px 6px}
 .pickin button{display:flex;align-items:center;gap:12px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--row);padding:0 16px;font-size:17px;font-weight:600;text-align:left}
@@ -284,6 +286,7 @@ dialog#cam:focus,dialog#cam:focus-visible{outline:none}
     <label for="notas">Notas <span class="hint">dónde lo compraste, con quién lo compartes…</span></label>
     <textarea id="notas" maxlength="300"></textarea>
     <div class="err" id="err" role="alert"></div>
+    <p class="keep" id="keepNote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Guarda el boleto original en un sitio seguro: lo necesitarás para cobrar el premio.</span></p>
     <button class="primary" id="save">Guardar boleto</button>
     <div class="acts" id="editActs" hidden><button type="button" class="ghost" id="cancelEdit">Cancelar edición</button></div>
   </form>
@@ -383,7 +386,7 @@ function readForm(){const g=G[game],f=$('fecha').value;
   return t}
 function resetForm(){closeSheet();dupWarned=null;editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
   $('numero').value='';$('decimos').value=1;$('parte').value=100;$('notas').value='';$('err').textContent='';setGame(game)}
-function openSheet(){const d=$('sheet');if(!d.open)d.showModal()}
+function openSheet(){$('keepNote').hidden=!!editId;const d=$('sheet');if(!d.open)d.showModal()}
 function closeSheet(){const d=$('sheet');if(d.open)d.close()}
 $('sheetX').onclick=closeSheet;
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet()});
@@ -409,7 +412,7 @@ $('f').onsubmit=async e=>{e.preventDefault();let t;
   if(dupWarned!==dupSig(t)&&dupCheck(t,editId))return;
   $('err').textContent='';Object.assign(t,{estado:'pendiente',premio:null,detalle:null,comprobado:null});
   $('save').disabled=true;
-  try{if(editId)await store.upd(editId,t);else await store.add(t);toast(editId?'Boleto actualizado':'Boleto guardado');resetForm()}
+  try{if(editId)await store.upd(editId,t);else await store.add(t);toast(editId?'Boleto actualizado':'Boleto guardado · conserva el original');resetForm()}
   catch(er){$('err').textContent='No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'}
   $('save').disabled=false};
 
