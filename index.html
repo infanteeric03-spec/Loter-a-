@@ -110,6 +110,9 @@ textarea{min-height:64px;resize:vertical}
       <input id="aMail" type="email" autocomplete="email" required></div>
       <div id="aPassW"><label for="aPass">Contraseña <span class="hint" id="aPassH"></span></label>
       <input id="aPass" type="password" autocomplete="current-password" minlength="6" required></div>
+      <div id="aCodeW" hidden><label for="aCode">Código del correo <span class="hint">las cifras que te hemos enviado</span></label>
+      <input id="aCode" class="big" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="00000000">
+      <button type="button" class="link" id="aResend">Enviarme otro código</button></div>
       <div class="err" id="aErr" role="alert"></div><div class="ok" id="aOk" role="status"></div>
       <button class="primary" id="aGo">Entrar</button>
       <button type="button" class="link" id="aForgot">He olvidado la contraseña</button>
@@ -396,29 +399,43 @@ const store={
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)load()});
 
 /* ---------- acceso ---------- */
-let user=null,mode='in';
+let user=null,mode='in',recovering=false;
 const HERE=location.origin+location.pathname;
 function setMode(m){mode=m;$('aErr').textContent='';$('aOk').textContent='';
   for(const b of $('aTabs').children)b.setAttribute('aria-pressed',b.dataset.m===m);
-  $('aTabs').hidden=m==='reset'||m==='newpass';$('aMailW').hidden=m==='newpass';$('aPassW').hidden=m==='reset';$('aForgot').hidden=m!=='in';
-  $('aT').textContent={in:'Entra con tu correo',up:'Crea tu cuenta',reset:'Recupera tu contraseña',newpass:'Elige una contraseña nueva'}[m];
-  $('aGo').textContent={in:'Entrar',up:'Crear cuenta',reset:'Enviarme el enlace',newpass:'Guardar contraseña'}[m];
+  const code=m==='code'||m==='rcode';
+  $('aTabs').hidden=!(m==='in'||m==='up');$('aMailW').hidden=m==='newpass'||code;$('aPassW').hidden=m==='reset'||code;$('aForgot').hidden=m!=='in';
+  $('aCodeW').hidden=!code;if(code){$('aCode').value='';setTimeout(()=>$('aCode').focus(),50)}
+  $('aT').textContent={in:'Entra con tu correo',up:'Crea tu cuenta',reset:'Recupera tu contraseña',newpass:'Elige una contraseña nueva',code:'Confirma tu correo',rcode:'Escribe el código'}[m];
+  $('aGo').textContent={in:'Entrar',up:'Crear cuenta',reset:'Enviarme un código',newpass:'Guardar contraseña',code:'Confirmar y entrar',rcode:'Continuar'}[m];
   $('aPassH').textContent=m==='in'?'':'mínimo 6 caracteres';
   $('aPass').autocomplete=m==='in'?'current-password':'new-password'}
 $('aTabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 $('aForgot').onclick=()=>setMode('reset');
-const AERR=m=>/Invalid login/i.test(m)?'Correo o contraseña incorrectos.':/not confirmed/i.test(m)?'Confirma tu correo: te enviamos un enlace al registrarte.':/already registered/i.test(m)?'Ese correo ya tiene cuenta. Entra con él.':/rate limit|seconds/i.test(m)?'Demasiados intentos. Espera un poco.':/Password/i.test(m)?'La contraseña debe tener al menos 6 caracteres.':'No se ha podido completar. Inténtalo de nuevo.';
+$('aCode').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
+$('aResend').onclick=async()=>{const email=$('aMail').value.trim();$('aErr').textContent='';$('aOk').textContent='';
+  try{const r=mode==='rcode'?await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE}):await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:HERE}});
+    if(r.error)$('aErr').textContent=AERR(r.error.message||'');else $('aOk').textContent='Te hemos enviado un código nuevo a '+email+'.'}
+  catch{$('aErr').textContent='Sin conexión. Inténtalo de nuevo.'}};
+const AERR=m=>/Invalid login/i.test(m)?'Correo o contraseña incorrectos.':/not confirmed/i.test(m)?'Confirma tu correo con el código que te enviamos.':/expired|invalid.*(otp|token)|otp|token/i.test(m)?'El código no es válido o ha caducado. Pide otro.':/already registered/i.test(m)?'Ese correo ya tiene cuenta. Entra con él.':/rate limit|seconds/i.test(m)?'Demasiados intentos. Espera un poco.':/Password/i.test(m)?'La contraseña debe tener al menos 6 caracteres.':'No se ha podido completar. Inténtalo de nuevo.';
 $('af').onsubmit=async e=>{e.preventDefault();$('aErr').textContent='';$('aOk').textContent='';
   const email=$('aMail').value.trim(),password=$('aPass').value;
+  const code=mode==='code'||mode==='rcode',token=$('aCode').value.trim();
+  if(code&&token.length<6){$('aErr').textContent='Escribe el código completo del correo.';return}
   if(mode!=='newpass'&&!/^\S+@\S+\.\S+$/.test(email)){$('aErr').textContent='Escribe un correo válido.';return}
-  if(mode!=='reset'&&password.length<6){$('aErr').textContent='La contraseña debe tener al menos 6 caracteres.';return}
+  if(mode!=='reset'&&!code&&password.length<6){$('aErr').textContent='La contraseña debe tener al menos 6 caracteres.';return}
   $('aGo').disabled=true;
   try{let r;
-    if(mode==='in')r=await sb.auth.signInWithPassword({email,password});
+    if(mode==='in'){r=await sb.auth.signInWithPassword({email,password});
+      if(r.error&&/not confirmed/i.test(r.error.message||'')){setMode('code');$('aOk').textContent='Tu cuenta aún no está confirmada. Escribe el código que te llegó por correo, o pide otro.';r=null}}
     else if(mode==='up'){r=await sb.auth.signUp({email,password,options:{emailRedirectTo:HERE}});
-      if(!r.error&&!r.data.session){$('aOk').textContent='Te hemos enviado un correo. Pulsa el enlace para confirmar la cuenta y luego entra aquí.';setMode('in');$('aOk').textContent='Revisa tu correo y confirma la cuenta; después entra con tu contraseña.'}}
-    else if(mode==='reset'){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE});if(!r.error)$('aOk').textContent='Si hay una cuenta con ese correo, te llegará un enlace para cambiar la contraseña.'}
-    else{r=await sb.auth.updateUser({password});if(!r.error){toast('Contraseña cambiada');show(r.data.user)}}
+      if(!r.error&&!r.data.session){setMode('code');$('aOk').textContent='Te hemos enviado un código a '+email+'.'}}
+    else if(mode==='reset'){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE});if(!r.error){setMode('rcode');$('aOk').textContent='Si hay una cuenta con ese correo, te llegará un código.'}}
+    else if(mode==='code'){r=await sb.auth.verifyOtp({email,token,type:'signup'});
+      if(r.error)r=await sb.auth.verifyOtp({email,token,type:'email'});
+      if(!r.error){toast('Cuenta confirmada');show(r.data.user||r.data.session?.user)}}
+    else if(mode==='rcode'){recovering=true;r=await sb.auth.verifyOtp({email,token,type:'recovery'});if(r.error)recovering=false;else{$('authBox').hidden=false;$('app').hidden=true;$('who').hidden=true;recovering=true;setMode('newpass')}}
+    else{r=await sb.auth.updateUser({password});if(!r.error){recovering=false;toast('Contraseña cambiada');show(r.data.user)}}
     if(r?.error)$('aErr').textContent=AERR(r.error.message||'')}
   catch{$('aErr').textContent='Sin conexión. Inténtalo de nuevo.'}
   $('aGo').disabled=false};
@@ -429,7 +446,8 @@ function show(u){user=u;
   else $('storeNote').textContent='Entra con tu correo para ver tus boletos.'}
 setGame(game);
 sb.auth.onAuthStateChange((ev,s)=>{
-  if(ev==='PASSWORD_RECOVERY'){$('authBox').hidden=false;$('app').hidden=true;setMode('newpass');return}
+  if(recovering)return;
+  if(ev==='PASSWORD_RECOVERY'){recovering=true;$('authBox').hidden=false;$('app').hidden=true;setMode('newpass');return}
   if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='SIGNED_OUT'){const u=s?.user||null;if((u?.id||null)!==(user?.id||null)||ev==='INITIAL_SESSION')setTimeout(()=>show(u),0)}});
 }
 
