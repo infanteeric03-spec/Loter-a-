@@ -212,7 +212,7 @@ dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
         <div><label for="precio">€ por décimo</label><input id="precio" type="number" min="0" step="0.5" inputmode="decimal"></div>
       </div>
       <label for="parte">Tu parte <span class="hint">si es una participación compartida, en %</span></label>
-      <input id="parte" type="number" min="1" max="100" value="100" inputmode="numeric">
+      <input id="parte" type="number" min="1" max="100" step="any" value="100" inputmode="decimal">
     </div>
 
     <div id="lotoBox" hidden>
@@ -410,10 +410,14 @@ function fillFrom(r){
   setGame(r.juego);
   if(/^\d{4}-\d{2}-\d{2}$/.test(r.fecha||''))$('fecha').value=r.fecha;fechaHint();
   if(G[r.juego].lot){$('numero').value=String(r.numero??'').replace(/\D/g,'').padStart(5,'0').slice(-5);
-    $('decimos').value=Math.max(1,parseInt(r.decimos)||1);$('precio').value=Number(r.precio)||priceFor(r.juego,$('fecha').value);$('parte').value=100}
+    const dc=Math.max(1,parseInt(r.decimos)||1),juega=Number(r.juega)||0,don=Number(r.donativo)||0,full=priceFor(r.juego,$('fecha').value);
+    $('decimos').value=dc;
+    if(juega>0&&juega<full*dc){$('precio').value=full;$('parte').value=+Math.min(100,juega/(full*dc)*100).toFixed(2)}
+    else{$('precio').value=Number(r.precio)||full;$('parte').value=100}
+    fillFrom.don=don}
   else{$('aps').innerHTML='';const a=Array.isArray(r.apuestas)?r.apuestas:[];(a.length?a:[{n:[],x:[]}]).forEach(x=>apRow([].concat(x.n||[]).join(' '),[].concat(x.x??[]).join(' ')));
     $('importe').value=Number(r.importe)||($('aps').children.length*G[r.juego].p).toFixed(2)}
-  $('notas').value='Añadido con el escáner'}
+  $('notas').value='Añadido con el escáner'+(fillFrom.don>0?` · participación con donativo de ${eur(fillFrom.don)}`:'');fillFrom.don=0}
 const SCAN_ERR={limit:'Has llegado al límite de escaneos de hoy. Añádelo a mano.',busy:'El lector está ocupado. Prueba en un minuto.',config:'El escáner no está configurado todavía.',auth:'Tu sesión ha caducado. Vuelve a entrar.'};
 $('scanIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
   $('scanImg').src=URL.createObjectURL(file);$('err').textContent='';scanMsg('Leyendo el boleto…',true);$('scanIn').disabled=true;
