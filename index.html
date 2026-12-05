@@ -79,12 +79,7 @@ textarea{min-height:64px;resize:vertical}
 .acts button{flex:1}
 .scan{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:68px;border-radius:20px;background:var(--ink);color:var(--bg);font-weight:700;font-size:19px;cursor:pointer;position:relative}
 .scan svg{width:28px;height:28px;flex:none}
-.scan input{position:absolute;width:1px;height:1px;opacity:0}
-.scan:focus-within{outline:3px solid var(--gold);outline-offset:2px}
 .or{font-size:14px;color:var(--mute);text-align:center;margin:10px 0 16px}
-.scanS{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--mute);margin:12px 0 0}
-.scanS img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none}
-.scanS.busy span::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
 @keyframes sp{to{transform:rotate(1turn)}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:28px}
 .tile{text-align:left;border:0;border-radius:20px;background:var(--c);color:#fff;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:112px}
@@ -160,8 +155,8 @@ dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
 </section>
 <main class="band" id="app" hidden><div class="col">
   <div id="scanBox" hidden>
-    <label class="scan" for="scanIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg>Escanear boleto<input type="file" id="scanIn" accept="image/*" capture="environment"></label>
-    <div class="scanS" id="scanS" hidden><img id="scanImg" alt="Foto del boleto"><span id="scanT"></span></div>
+    <button type="button" class="scan" id="scanBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg>Escanear boleto</button>
+    <input type="file" id="scanCam" class="hidefile" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true"><input type="file" id="scanIn" class="hidefile" accept="image/*" tabindex="-1" aria-hidden="true">
   </div>
   <p class="or">o elige un juego para añadirlo a mano</p>
   <div class="tiles" id="tiles"></div>
@@ -219,6 +214,31 @@ dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
 </section>
 </div></main>
 
+<style>
+.scan{border:0;font-family:inherit}
+.hidefile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+dialog#pick,dialog#busy{border:1px solid var(--line);padding:0;background:var(--bg);color:var(--ink);border-radius:22px}
+dialog#pick::backdrop,dialog#busy::backdrop{background:rgba(0,0,0,.6)}
+dialog#pick{width:min(420px,calc(100% - 24px));margin:auto auto 12px}
+.pickin{padding:14px;display:grid;gap:8px}
+.pickin h2{font-size:18px;margin:4px 4px 6px}
+.pickin button{display:flex;align-items:center;gap:12px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--row);padding:0 16px;font-size:17px;font-weight:600;text-align:left}
+.pickin button svg{width:26px;height:26px;flex:none;color:var(--gold)}
+.pickin .cx{justify-content:center;background:transparent;border:0;color:var(--mute);font-weight:500}
+dialog#busy:focus,dialog#busy:focus-visible{outline:none}
+dialog#busy{width:min(320px,calc(100% - 40px));text-align:center}
+.busyin{padding:18px;display:grid;gap:12px;justify-items:center}
+.busyin img{max-width:100%;max-height:42dvh;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
+.busyin p{margin:0;font-weight:600;font-size:16px}
+.spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.25);border-top-color:var(--gold);border-radius:50%;animation:sp .8s linear infinite}
+.busyin button{min-height:48px;border-radius:12px;border:0;background:var(--gold);color:#103d30;font-weight:700;padding:0 28px}
+@keyframes sp{to{transform:rotate(1turn)}}
+</style>
+<dialog id="pick" aria-label="Escanear boleto"><div class="pickin"><h2>Escanear boleto</h2>
+  <button type="button" id="pickCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Hacer una foto</button>
+  <button type="button" id="pickGal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg>Elegir de la galería</button>
+  <button type="button" class="cx" id="pickX">Cancelar</button></div></dialog>
+<dialog id="busy" aria-labelledby="scanT"><div class="busyin"><img id="scanImg" alt="Foto del boleto"><div class="spin" id="spin" aria-hidden="true"></div><p id="scanT" role="status"></p><button type="button" id="busyX" hidden>Cerrar</button></div></dialog>
 <dialog id="sheet" aria-labelledby="fT"><div class="sheetin">
   <div class="sheeth"><h2 id="fT">Añadir boleto</h2><button type="button" class="x" id="sheetX" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="games" id="games" hidden></div>
@@ -345,7 +365,7 @@ function readForm(){const g=G[game],f=$('fecha').value;
     if(!aps.length)throw'Añade al menos una apuesta.';
     Object.assign(t,{apuestas:aps,importe:Number($('importe').value)||+(aps.length*g.p).toFixed(2)})}
   return t}
-function resetForm(){closeSheet();$('scanS').hidden=true;editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
+function resetForm(){closeSheet();editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
   $('numero').value='';$('decimos').value=1;$('parte').value=100;$('notas').value='';$('err').textContent='';setGame(game)}
 function openSheet(){const d=$('sheet');if(!d.open)d.showModal()}
 function closeSheet(){const d=$('sheet');if(d.open)d.close()}
@@ -429,7 +449,15 @@ function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(f
   im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};
   im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
-function scanMsg(t,busy){$('scanS').hidden=false;$('scanS').classList.toggle('busy',!!busy);$('scanT').textContent=t}
+function scanMsg(t,busy){const d=$('busy');$('scanT').textContent=t;$('spin').hidden=!busy;$('busyX').hidden=!!busy;if(!d.open)d.showModal()}
+function closeBusy(){const d=$('busy');if(d.open)d.close()}
+$('busy').addEventListener('cancel',e=>{if($('busyX').hidden)e.preventDefault()});
+$('busyX').onclick=closeBusy;
+$('scanBtn').onclick=()=>$('pick').showModal();
+$('pickX').onclick=()=>$('pick').close();
+$('pickCam').onclick=()=>{$('pick').close();$('scanCam').click()};
+$('pickGal').onclick=()=>{$('pick').close();$('scanIn').click()};
+$('pick').addEventListener('click',e=>{if(e.target===$('pick'))$('pick').close()});
 function fillFrom(r){
   if(!r||r.error||!G[r.juego])throw r?.error||'No he reconocido el juego del boleto.';
   editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
@@ -445,8 +473,8 @@ function fillFrom(r){
     $('importe').value=Number(r.importe)||($('aps').children.length*G[r.juego].p).toFixed(2)}
   $('notas').value=('Añadido con el escáner'+(fillFrom.ent?` · participación de ${fillFrom.ent}`:'')+(fillFrom.np?` · nº participación ${fillFrom.np}`:'')+(fillFrom.don>0?` · donativo ${eur(fillFrom.don)}`:'')).slice(0,300);fillFrom.don=0;fillFrom.ent='';fillFrom.np=''}
 const SCAN_ERR={limit:'Has llegado al límite de escaneos de hoy. Añádelo a mano.',busy:'El lector está ocupado. Prueba en un minuto.',config:'El escáner no está configurado todavía.',auth:'Tu sesión ha caducado. Vuelve a entrar.'};
-$('scanIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
-  $('scanImg').src=URL.createObjectURL(file);$('err').textContent='';scanMsg('Leyendo el boleto…',true);$('scanIn').disabled=true;
+$('scanIn').onchange=$('scanCam').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+  $('scanImg').src=URL.createObjectURL(file);$('err').textContent='';scanMsg('Analizando el boleto…',true);$('scanBtn').disabled=true;
   try{const imagen=await shrink(file);
     const{data:{session}}=await sb.auth.getSession();if(!session)throw SCAN_ERR.auth;
     const res=await fetch(SB_URL+'/functions/v1/loteria-escanear',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({imagen,hoy:today()})});
@@ -455,9 +483,9 @@ $('scanIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if
     fillFrom(r);
     $('fT').textContent='Revisa el boleto · '+G[game].n;openSheet();
     $('err').textContent=r.aviso?'Ojo: '+String(r.aviso).slice(0,160):'';
-    scanMsg('Revisa los datos y pulsa Guardar boleto.')}
+    closeBusy()}
   catch(er){scanMsg(typeof er==='string'?er:'No he podido leer el boleto. Prueba con más luz y el boleto entero en la foto.')}
-  finally{$('scanIn').disabled=false}};
+  finally{$('scanBtn').disabled=false}};
 
 /* ---------- datos ---------- */
 const COLS='id,juego,fecha,numero,decimos,precio,parte,apuestas,importe,notas,estado,premio,detalle,comprobado,creado';
