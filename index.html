@@ -414,10 +414,10 @@ function fillFrom(r){
     $('decimos').value=dc;
     if(juega>0&&juega<full*dc){$('precio').value=full;$('parte').value=+Math.min(100,juega/(full*dc)*100).toFixed(2)}
     else{$('precio').value=Number(r.precio)||full;$('parte').value=100}
-    fillFrom.don=don}
+    fillFrom.don=don;fillFrom.ent=String(r.entidad||'').replace(/\s+/g,' ').trim().slice(0,80)}
   else{$('aps').innerHTML='';const a=Array.isArray(r.apuestas)?r.apuestas:[];(a.length?a:[{n:[],x:[]}]).forEach(x=>apRow([].concat(x.n||[]).join(' '),[].concat(x.x??[]).join(' ')));
     $('importe').value=Number(r.importe)||($('aps').children.length*G[r.juego].p).toFixed(2)}
-  $('notas').value='Añadido con el escáner'+(fillFrom.don>0?` · participación con donativo de ${eur(fillFrom.don)}`:'');fillFrom.don=0}
+  $('notas').value=('Añadido con el escáner'+(fillFrom.ent?` · participación de ${fillFrom.ent}`:'')+(fillFrom.don>0?` · donativo ${eur(fillFrom.don)}`:'')).slice(0,300);fillFrom.don=0;fillFrom.ent=''}
 const SCAN_ERR={limit:'Has llegado al límite de escaneos de hoy. Añádelo a mano.',busy:'El lector está ocupado. Prueba en un minuto.',config:'El escáner no está configurado todavía.',auth:'Tu sesión ha caducado. Vuelve a entrar.'};
 $('scanIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
   $('scanImg').src=URL.createObjectURL(file);$('err').textContent='';scanMsg('Leyendo el boleto…',true);$('scanIn').disabled=true;
