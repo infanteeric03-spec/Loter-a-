@@ -85,6 +85,10 @@ textarea{min-height:64px;resize:vertical}
 .tile.wide b{display:block;font-size:30px;line-height:1.05;font-weight:850;font-stretch:112%;margin-bottom:4px}
 .tile.wide .pl{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
 .tile:focus-visible{outline-color:var(--ink)}
+.more-btn{grid-column:1/-1;min-height:52px;border:1px solid var(--line);border-radius:16px;background:transparent;color:var(--ink);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.more-btn svg{width:20px;height:20px;transition:transform .2s}
+.more-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+.more{display:contents}
 dialog#sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:92dvh;border-radius:22px 22px 0 0;margin:auto auto 0}
 dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
 @media(min-width:700px){dialog#sheet{margin:auto;border-radius:22px}}
@@ -315,7 +319,9 @@ $('sheetX').onclick=closeSheet;
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet()});
 $('sheet').addEventListener('close',()=>{editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;$('err').textContent=''});
 function openAdd(k){editId=null;$('editActs').hidden=true;$('save').textContent='Guardar boleto';$('numero').value='';$('decimos').value=1;$('parte').value=100;$('notas').value='';$('err').textContent='';setGame(k);$('fT').textContent='Añadir · '+G[k].n;openSheet()}
-$('tiles').onclick=e=>{const b=e.target.closest('button[data-g]');if(b)openAdd(b.dataset.g)};
+$('tiles').onclick=e=>{const m=e.target.closest('[data-more]');
+  if(m){moreOpen=!moreOpen;$('more').hidden=!moreOpen;m.setAttribute('aria-expanded',moreOpen);$('moreT').textContent=moreOpen?'Menos juegos':'Más juegos';return}
+  const b=e.target.closest('button[data-g]');if(b)openAdd(b.dataset.g)};
 $('cancelEdit').onclick=resetForm;
 $('f').onsubmit=async e=>{e.preventDefault();let t;
   try{t=readForm()}catch(m){$('err').textContent=m;return}
@@ -349,12 +355,15 @@ function nextLabel(k,wide){const f=nextDraw(k),n=days(f),d=parse(f);
   if(wide)return `${cap(d.toLocaleDateString('es-ES',{weekday:'long'}))} ${d.getDate()} ${mS(d)}${n>1?` · en ${n} días`:n===1?' · mañana':' · hoy'}`;
   return n===0?'Hoy':n===1?'Mañana':`${wS(d)} ${d.getDate()} ${mS(d)}`}
 const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+let moreOpen=false;
+const CHEVD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function renderTiles(){
-  const order=Object.keys(G).sort((a,b)=>nextDraw(a).localeCompare(nextDraw(b)));
-  const big=['navidad','nino'].sort((a,b)=>nextDraw(a).localeCompare(nextDraw(b)))[0];
-  $('tiles').innerHTML=[big,...order.filter(k=>k!==big)].map(k=>k===big
-    ?`<button class="tile wide" data-g="${k}" style="--c:${G[k].c}" aria-label="Añadir boleto de ${esc(G[k].n)}"><span><b>${esc(G[k].n)}</b><small>${esc(nextLabel(k,true))}</small></span><span class="pl">${PLUS}</span></button>`
-    :`<button class="tile" data-g="${k}" style="--c:${G[k].c}" aria-label="Añadir boleto de ${esc(G[k].n)}"><b>${esc(G[k].n)}</b><span class="tr"><small>${esc(nextLabel(k))}</small>${PLUS}</span></button>`).join('')}
+  const tile=k=>`<button class="tile" data-g="${k}" style="--c:${G[k].c}" aria-label="Añadir boleto de ${esc(G[k].n)}"><b>${esc(G[k].n)}</b><span class="tr"><small>${esc(nextLabel(k))}</small>${PLUS}</span></button>`;
+  const more=['primitiva','bonoloto','euromillones','gordo'].sort((a,b)=>nextDraw(a).localeCompare(nextDraw(b)));
+  $('tiles').innerHTML=`<button class="tile wide" data-g="navidad" style="--c:${G.navidad.c}" aria-label="Añadir boleto de Navidad"><span><b>Navidad</b><small>${esc(nextLabel('navidad',true))}</small></span><span class="pl">${PLUS}</span></button>`
+    +tile('nino')+tile('nacional')
+    +`<button type="button" class="more-btn" data-more aria-expanded="${moreOpen}" aria-controls="more"><span id="moreT">${moreOpen?'Menos juegos':'Más juegos'}</span>${CHEVD}</button>`
+    +`<div class="more" id="more"${moreOpen?'':' hidden'}>${more.map(tile).join('')}</div>`}
 function render(){
   const tod=today();
   const sorted=[...tickets].sort((a,b)=>{const pa=state(a)==='pend',pb=state(b)==='pend';if(pa!==pb)return pa?-1:1;return pa?a.fecha.localeCompare(b.fecha):b.fecha.localeCompare(a.fecha)});
