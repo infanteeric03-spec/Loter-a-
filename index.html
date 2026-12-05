@@ -394,7 +394,7 @@ $('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
     $('notas').value=t.notas||'';$('fT').textContent='Editar · '+G[t.juego].n;$('save').textContent='Guardar cambios';$('editActs').hidden=false;
     openSheet()}};
 
-let tt,undoFn=null;function toast(m,undo){undoFn=undo||null;$('toastT').textContent=m;$('toastB').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undoFn=null},undo?8000:2500)}
+let tt,undoFn=null;function toast(m,undo){undoFn=undo||null;$('toastT').textContent=m;$('toastB').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undoFn=null},3000)}
 $('toastB').onclick=async()=>{const f=undoFn;undoFn=null;$('toast').hidden=true;if(f)try{await f()}catch{}};
 
 /* ---------- escáner ---------- */
