@@ -323,7 +323,7 @@ function readForm(){const g=G[game],f=$('fecha').value;
     if(!aps.length)throw'Añade al menos una apuesta.';
     Object.assign(t,{apuestas:aps,importe:Number($('importe').value)||+(aps.length*g.p).toFixed(2)})}
   return t}
-function resetForm(){closeSheet();editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
+function resetForm(){closeSheet();$('scanS').hidden=true;editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
   $('numero').value='';$('decimos').value=1;$('parte').value=100;$('notas').value='';$('err').textContent='';setGame(game)}
 function openSheet(){const d=$('sheet');if(!d.open)d.showModal()}
 function closeSheet(){const d=$('sheet');if(d.open)d.close()}
@@ -428,12 +428,9 @@ $('scanIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if
     const r=await res.json().catch(()=>({error:'busy'}));
     if(!res.ok)throw SCAN_ERR[r.error]||'No he podido leer el boleto. Prueba con más luz y el boleto entero en la foto.';
     fillFrom(r);
-    let t;try{t=readForm()}catch(msg){$('fT').textContent='Revisa el boleto · '+G[game].n;openSheet();scanMsg('Revisa los datos y pulsa Guardar boleto.');$('err').textContent=msg;return}
-    t.estado='pendiente';t.notas='Añadido con el escáner';
-    const row=await store.add(t);
-    const what=G[t.juego].lot?`${G[t.juego].n} ${t.numero}`:`${G[t.juego].n}, ${t.apuestas.length} apuesta${t.apuestas.length>1?'s':''}`;
-    scanMsg(`Añadido: ${what} · ${fmtD(t.fecha)}${r.aviso?' · Ojo: '+String(r.aviso).slice(0,140):''}`);
-    toast('Boleto añadido',()=>store.del(row.id));resetForm()}
+    $('fT').textContent='Revisa el boleto · '+G[game].n;openSheet();
+    $('err').textContent=r.aviso?'Ojo: '+String(r.aviso).slice(0,160):'';
+    scanMsg('Revisa los datos y pulsa Guardar boleto.')}
   catch(er){scanMsg(typeof er==='string'?er:'No he podido leer el boleto. Prueba con más luz y el boleto entero en la foto.')}
   finally{$('scanIn').disabled=false}};
 
