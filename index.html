@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis décimos</title>
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis décimos">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido y festivo pero claro, como una administración de lotería bien llevada.
+   IDEA: cada boleto guardado se ve como un décimo de papel con su matriz troquelada.
+   PICTURE: el taco de décimos/boletos es la propia app, arriba bajo un título modesto.
+   COLOUR and TYPE: rojo lotería dominante, papel blanco, oro para el premio; Archivo ancho para números, Inter para texto.
+   LAYOUT: banda roja con resumen; formulario a una columna a la izquierda y taco de boletos a la derecha; apilado en móvil. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#120708);--paper:light-dark(#ffffff,#1e1012);--ink:light-dark(#1b1012,#f6ecec);--mute:light-dark(#6c5d60,#b9a6a9);--line:light-dark(#e6dcd8,#3a2326);--red:#c8102e;--redd:light-dark(#9e0b23,#ff5a6e);--gold:#f2b705;--goldbg:light-dark(#fff4cc,#3a2c05);--ok:light-dark(#1d6b3f,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Archivo,Inter,sans-serif;font-stretch:112%}
+h2{font-size:22px;margin:0 0 14px;line-height:1.15}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding-bottom:clamp(26px,4vw,44px)}
+.top h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;font-weight:850;text-wrap:balance}
+.top p{margin:8px 0 0;max-width:60ch;color:#ffe3e7}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.stat{background:rgba(0,0,0,.16);border-radius:12px;padding:12px 16px}
+.stat b{display:block;font:850 clamp(24px,3.4vw,32px)/1.1 Archivo,sans-serif;font-stretch:110%;white-space:nowrap}
+.stat span{font-size:13px;color:#ffe3e7}
+.stat.win b{color:var(--gold)}
+.note{margin-top:16px;font-size:13px;color:#ffe3e7}
+.who{display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:14px;color:#ffe3e7;margin-bottom:10px;flex-wrap:wrap}
+.who button{background:transparent;border:1px solid #ffc2cb;color:#fff;border-radius:999px;padding:6px 14px;min-height:36px}
+.auth{max-width:420px;margin:0 auto}
+.auth .tabs{display:flex;gap:6px;margin-bottom:6px}
+.auth .tabs button{flex:1;border:1px solid var(--line);background:transparent;border-radius:999px;min-height:42px}
+.auth .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.link{background:none;border:0;color:var(--redd);text-decoration:underline;padding:8px 0;min-height:40px}
+.ok{color:var(--ok);font-size:14px;min-height:20px;margin-top:8px}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <div class="who" id="who" hidden><span id="whoMail"></span><button id="logout">Salir</button></div>
+    <h1>Mis décimos y boletos</h1>
+    <p>Guarda lo que juegas. El día del sorteo se comprueba solo y aquí verás si ha tocado.</p>
+    <div class="stats">
+      <div class="stat"><b id="sJug">0,00 €</b><span>jugado en total</span></div>
+      <div class="stat win"><b id="sPre">0,00 €</b><span>ganado en premios</span></div>
+      <div class="stat"><b id="sPen">0</b><span>pendientes de sorteo</span></div>
+      <div class="stat"><b id="sNext">—</b><span id="sNextL">próximo sorteo</span></div>
+    </div>
+    <div class="note" id="storeNote">Conectando…</div>
+  </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px}
+.games{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.games button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 12px;min-height:40px;font-size:14px}
+.games button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;font-size:16px}
+textarea{min-height:64px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font:800 30px/1 Archivo,sans-serif;font-stretch:120%;letter-spacing:.12em;text-align:center}
+.ap{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:6px;margin-bottom:6px}
+.ap button,.ghost{border:1px solid var(--line);background:transparent;border-radius:10px;min-height:44px}
+.ghost{padding:8px 14px;font-size:14px}
+.err{color:var(--redd);font-size:14px;min-height:20px;margin-top:8px}
+.primary{width:100%;margin-top:10px;background:var(--red);color:#fff;border:0;border-radius:12px;min-height:50px;font-weight:700;font-size:17px}
+.acts{display:flex;gap:8px;margin-top:8px}
+.acts button{flex:1}
+.scan{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:2px dashed var(--red);border-radius:14px;background:light-dark(#fff1f3,#2a0d12);color:var(--redd);font-weight:700;font-size:17px;cursor:pointer;margin-bottom:6px}
+.scan svg{width:26px;height:26px;flex:none}
+.scan input{position:absolute;width:1px;height:1px;opacity:0}
+.scanS{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--mute);margin:8px 0 14px;min-height:0}
+.scanS img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
+.scanS.busy span::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(1turn)}}
+.or{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin:6px 0 14px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+</style>
+<section class="band" id="authBox" hidden>
+  <div class="card auth">
+    <h2 id="aT">Entra con tu correo</h2>
+    <div class="tabs" id="aTabs" role="group" aria-label="Acceso">
+      <button type="button" data-m="in" aria-pressed="true">Entrar</button>
+      <button type="button" data-m="up" aria-pressed="false">Crear cuenta</button>
+    </div>
+    <form id="af" novalidate>
+      <div id="aMailW"><label for="aMail">Correo electrónico</label>
+      <input id="aMail" type="email" autocomplete="email" required></div>
+      <div id="aPassW"><label for="aPass">Contraseña <span class="hint" id="aPassH"></span></label>
+      <input id="aPass" type="password" autocomplete="current-password" minlength="6" required></div>
+      <div class="err" id="aErr" role="alert"></div><div class="ok" id="aOk" role="status"></div>
+      <button class="primary" id="aGo">Entrar</button>
+      <button type="button" class="link" id="aForgot">He olvidado la contraseña</button>
+    </form>
+    <p class="hint">Cada persona tiene su propia cuenta y solo ve sus boletos.</p>
+  </div>
+</section>
+<main class="band" id="app" hidden><div class="wrap main">
+
+<section class="card" aria-labelledby="fT">
+  <h2 id="fT">Añadir boleto</h2>
+  <div id="scanBox" hidden>
+    <label class="scan" for="scanIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg>Escanear boleto<input type="file" id="scanIn" accept="image/*" capture="environment"></label>
+    <div class="scanS" id="scanS" hidden><img id="scanImg" alt="Foto del boleto"><span id="scanT"></span></div>
+    <div class="or">o escríbelo a mano</div>
+  </div>
+  <div class="games" id="games" role="group" aria-label="Juego"></div>
+  <form id="f" novalidate>
+    <label for="fecha">Fecha del sorteo <span class="hint" id="fechaHint"></span></label>
+    <input type="date" id="fecha" required>
+
+    <div id="lotBox">
+      <label for="numero">Número del décimo</label>
+      <input id="numero" class="big" inputmode="numeric" maxlength="5" placeholder="00000" autocomplete="off">
+      <div class="row2">
+        <div><label for="decimos">Décimos</label><input id="decimos" type="number" min="1" value="1" inputmode="numeric"></div>
+        <div><label for="precio">€ por décimo</label><input id="precio" type="number" min="0" step="0.5" inputmode="decimal"></div>
+      </div>
+      <label for="parte">Tu parte <span class="hint">si es una participación compartida, en %</span></label>
+      <input id="parte" type="number" min="1" max="100" value="100" inputmode="numeric">
+    </div>
+
+    <div id="lotoBox" hidden>
+      <label>Apuestas <span class="hint" id="apHint"></span></label>
+      <div id="aps"></div>
+      <button type="button" class="ghost" id="addAp">+ Añadir apuesta</button>
+      <label for="importe">Importe pagado (€)</label>
+      <input id="importe" type="number" min="0" step="0.5" inputmode="decimal">
+    </div>
+
+    <label for="notas">Notas <span class="hint">dónde lo compraste, con quién lo compartes…</span></label>
+    <textarea id="notas" maxlength="300"></textarea>
+    <div class="err" id="err" role="alert"></div>
+    <button class="primary" id="save">Guardar boleto</button>
+    <div class="acts" id="editActs" hidden><button type="button" class="ghost" id="cancelEdit">Cancelar edición</button></div>
+  </form>
+</section>
+
+<style>
+.filt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center}
+.filt h2{margin:0 auto 0 0}
+.filt button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 12px;min-height:40px;font-size:14px}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{display:grid;gap:14px}
+.t{display:grid;grid-template-columns:86px minmax(0,1fr);background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.t.win{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.stub{background:var(--c,var(--red));color:#fff;padding:12px 8px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;position:relative}
+.stub::after{content:"";position:absolute;right:-5px;top:0;bottom:0;width:10px;background:radial-gradient(circle,var(--bg) 3.5px,transparent 4px) 0 0/10px 12px repeat-y}
+.stub .g{font:800 12px/1.15 Archivo,sans-serif;font-stretch:105%;text-transform:uppercase;letter-spacing:.04em}
+.stub .d{font:850 28px/1 Archivo,sans-serif}
+.stub .m{font-size:12px;text-transform:capitalize}
+.body{padding:14px 16px 12px 22px}
+.num{font-weight:850;font-size:clamp(30px,5vw,40px);line-height:1;letter-spacing:.1em;font-stretch:125%}
+.balls{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
+.ball{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px Archivo,sans-serif;border:1.5px solid var(--line);background:var(--bg)}
+.ball.x{border-style:dashed}
+.ball.hit{background:var(--gold);border-color:var(--gold);color:#1b1012}
+.meta{font-size:14px;color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.chip.win{background:var(--goldbg);border-color:var(--gold)}
+.chip.no{color:var(--mute)}
+.prize{font:850 22px Archivo,sans-serif;color:var(--ok);white-space:nowrap}
+.det{font-size:14px;margin-top:6px}
+.tools{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.tools button{border:0;background:transparent;color:var(--mute);min-width:44px;min-height:36px;border-radius:8px;font-size:13px}
+.tools button:hover{background:var(--bg);color:var(--ink)}
+.res{font-size:13px;color:var(--mute);margin-top:6px}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
+@media(max-width:600px){.t{grid-template-columns:64px minmax(0,1fr)}.stub .d{font-size:22px}.tools{position:static;justify-content:flex-end;padding:0 6px 6px}.body{padding-left:18px}}
+</style>
+<section aria-labelledby="lT">
+  <div class="filt"><h2 id="lT">Tu taco</h2>
+    <button aria-pressed="true" data-f="all">Todos</button>
+    <button aria-pressed="false" data-f="pend">Pendientes</button>
+    <button aria-pressed="false" data-f="win">Premiados</button>
+    <button aria-pressed="false" data-f="done">Sin premio</button>
+  </div>
+  <div class="list" id="list"><div class="empty">Cargando tus boletos…</div></div>
+</section>
+</div></main>
+
+<style>
+.foot{font-size:14px;color:var(--mute)}
+.foot p{max-width:75ch;margin:0 0 8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.toast button{background:transparent;border:1px solid currentColor;border-radius:8px;color:inherit;min-height:36px;padding:0 12px}
+</style>
+<footer class="band foot"><div class="wrap">
+  <p><b>Cómo se comprueba.</b> Cada noche, después de los sorteos, Claude consulta los resultados oficiales de Loterías y Apuestas del Estado, revisa los boletos cuya fecha ya ha pasado y anota aquí el premio. Para Lotería Nacional, Navidad y El Niño cuenta premios mayores, aproximaciones, centenas, terminaciones, pedrea y reintegro; para Primitiva, Bonoloto, Euromillones y El Gordo, los aciertos por categoría.</p>
+  <p>Los importes son orientativos: antes de cobrar, confírmalo en un punto de venta o en <a href="https://www.loteriasyapuestas.es">loteriasyapuestas.es</a>. Los premios de más de 40.000 € tributan un 20 % sobre lo que exceda.</p>
+</div></footer>
+<div id="toast" class="toast" hidden role="status"><span id="toastT"></span><button id="toastB">Deshacer</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+{
+const G={
+  navidad:{n:'Navidad',c:'#c8102e',lot:1,fixed:[12,22],p:20},
+  nino:{n:'El Niño',c:'#1f5fa8',lot:1,fixed:[1,6],p:20},
+  nacional:{n:'Lotería Nacional',c:'#0f6b4a',lot:1,days:[4,6],p:d=>new Date(d).getDay()===4?3:6},
+  primitiva:{n:'Primitiva',c:'#1d4f91',days:[1,4,6],k:6,max:49,xn:'Reintegro',xk:1,xmin:0,xmax:9,p:1},
+  bonoloto:{n:'Bonoloto',c:'#6a8f1f',days:[1,2,3,4,5,6],k:6,max:49,xn:'Reintegro',xk:1,xmin:0,xmax:9,p:.5},
+  euromillones:{n:'Euromillones',c:'#1a2a6c',days:[2,5],k:5,max:50,xn:'Estrellas',xk:2,xmin:1,xmax:12,p:2.5},
+  gordo:{n:'El Gordo',c:'#b5121b',days:[0],k:5,max:54,xn:'Clave',xk:1,xmin:0,xmax:9,p:1.5}
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>(Number(n)||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ymd(new Date());
+const days=s=>Math.round((parse(s)-parse(today()))/864e5);
+const fmtD=s=>parse(s).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+function nextDraw(k){
+  const g=G[k],t=parse(today());
+  if(g.fixed){let d=new Date(t.getFullYear(),g.fixed[0]-1,g.fixed[1]);if(d<t)d=new Date(t.getFullYear()+1,g.fixed[0]-1,g.fixed[1]);return ymd(d)}
+  for(let i=0;i<8;i++){const d=new Date(t);d.setDate(t.getDate()+i);if(g.days.includes(d.getDay()))return ymd(d)}
+}
+const priceFor=(k,f)=>{const p=G[k].p;return typeof p==='function'?p(parse(f)):p};
+
+let game='navidad',tickets=[],sorteos={},filter='all',editId=null;
+
+/* ---------- formulario ---------- */
+$('games').innerHTML=Object.entries(G).map(([k,g])=>`<button type="button" data-g="${k}" aria-pressed="${k===game}">${g.n}</button>`).join('');
+$('games').onclick=e=>{const b=e.target.closest('button');if(b)setGame(b.dataset.g)};
+function apRow(m='',x=''){const g=G[game];const d=document.createElement('div');d.className='ap';
+  d.innerHTML=`<input class="apm" inputmode="numeric" placeholder="${g.k} números del 1 al ${g.max}" aria-label="Números" value="${esc(m)}"><input class="apx" inputmode="numeric" placeholder="${g.xn}" aria-label="${g.xn}" value="${esc(x)}"><button type="button" aria-label="Quitar apuesta">✕</button>`;
+  d.querySelector('button').onclick=()=>{if($('aps').children.length>1){d.remove();autoImporte()}};
+  $('aps').appendChild(d)}
+function autoImporte(){if(G[game].lot)return;$('importe').value=($('aps').children.length*G[game].p).toFixed(2)}
+function setGame(k,keep){game=k;const g=G[k];
+  for(const b of $('games').children)b.setAttribute('aria-pressed',b.dataset.g===k);
+  $('lotBox').hidden=!g.lot;$('lotoBox').hidden=!!g.lot;
+  if(!keep){$('fecha').value=nextDraw(k);$('aps').innerHTML='';if(!g.lot){apRow();autoImporte()}}
+  if(g.lot&&!keep)$('precio').value=priceFor(k,$('fecha').value);
+  if(!g.lot)$('apHint').textContent=`${g.k} del 1 al ${g.max} · ${g.xn.toLowerCase()} ${g.xmin}–${g.xmax}`;
+  fechaHint()}
+function fechaHint(){const f=$('fecha').value;if(!f){$('fechaHint').textContent='';return}const n=days(f);
+  $('fechaHint').textContent=n===0?'· hoy':n>0?`· en ${n} día${n>1?'s':''}`:'· ya celebrado'}
+$('fecha').onchange=()=>{fechaHint();if(G[game].lot&&game==='nacional')$('precio').value=priceFor(game,$('fecha').value)};
+$('addAp').onclick=()=>{apRow();autoImporte()};
+$('numero').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,5);
+
+const nums=s=>(String(s).match(/\d+/g)||[]).map(Number);
+function readForm(){const g=G[game],f=$('fecha').value;
+  if(!f)throw'Indica la fecha del sorteo.';
+  const t={juego:game,fecha:f,notas:$('notas').value.trim().slice(0,300),numero:null,decimos:null,precio:null,parte:100,apuestas:null};
+  if(g.fixed){const d=parse(f);if(d.getMonth()+1!==g.fixed[0]||d.getDate()!==g.fixed[1])throw`El sorteo de ${g.n} es el ${g.fixed[1]} de ${g.fixed[0]===12?'diciembre':'enero'}.`}
+  else if(!g.days.includes(parse(f).getDay()))throw`${g.n} no se sortea ese día de la semana. Revisa la fecha.`;
+  if(g.lot){const n=$('numero').value;if(!/^\d{5}$/.test(n))throw'El número tiene que tener 5 cifras (p. ej. 04512).';
+    const d=Math.max(1,parseInt($('decimos').value)||1),p=Number($('precio').value)||0,pt=Math.min(100,Math.max(1,Number($('parte').value)||100));
+    Object.assign(t,{numero:n,decimos:d,precio:p,parte:pt,importe:+(d*p*pt/100).toFixed(2)})}
+  else{const aps=[];
+    for(const r of $('aps').children){const m=nums(r.querySelector('.apm').value),x=nums(r.querySelector('.apx').value);
+      if(!m.length&&!x.length)continue;
+      if(m.length!==g.k||new Set(m).size!==g.k||m.some(v=>v<1||v>g.max))throw`Cada apuesta necesita ${g.k} números distintos del 1 al ${g.max}.`;
+      if(x.length!==g.xk||new Set(x).size!==g.xk||x.some(v=>v<g.xmin||v>g.xmax))throw`${g.xn}: ${g.xk>1?g.xk+' números':'un número'} del ${g.xmin} al ${g.xmax}.`;
+      aps.push({n:m.sort((a,b)=>a-b),x:x.sort((a,b)=>a-b)})}
+    if(!aps.length)throw'Añade al menos una apuesta.';
+    Object.assign(t,{apuestas:aps,importe:Number($('importe').value)||+(aps.length*g.p).toFixed(2)})}
+  return t}
+function resetForm(){editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
+  $('numero').value='';$('decimos').value=1;$('parte').value=100;$('notas').value='';$('err').textContent='';setGame(game)}
+$('cancelEdit').onclick=resetForm;
+$('f').onsubmit=async e=>{e.preventDefault();let t;
+  try{t=readForm()}catch(m){$('err').textContent=m;return}
+  $('err').textContent='';Object.assign(t,{estado:'pendiente',premio:null,detalle:null,comprobado:null});
+  $('save').disabled=true;
+  try{if(editId)await store.upd(editId,t);else await store.add(t);toast(editId?'Boleto actualizado':'Boleto guardado');resetForm()}
+  catch(er){$('err').textContent='No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'}
+  $('save').disabled=false};
+
+/* ---------- lista ---------- */
+document.querySelector('.filt').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;
+  for(const x of document.querySelectorAll('.filt button'))x.setAttribute('aria-pressed',x===b);render()};
+const state=t=>t.estado==='premiado'?'win':t.estado==='no_premiado'?'done':'pend';
+function card(t){const g=G[t.juego]||G.nacional,d=parse(t.fecha),s=state(t),r=sorteos[t.juego+'_'+t.fecha];
+  let main='';
+  if(g.lot)main=`<div class="num">${esc(t.numero)}</div><div class="meta">${t.decimos} décimo${t.decimos>1?'s':''} × ${eur(t.precio)}${t.parte<100?` · tu parte ${t.parte}%`:''} · ${eur(t.importe)}</div>`;
+  else{const win=r?new Set((r.numeros||[]).map(Number)):null,wx=r?new Set([...(r.estrellas||[]),...(r.reintegro!=null?[r.reintegro]:[]),...(r.clave!=null?[r.clave]:[])].map(Number)):null;
+    main=(t.apuestas||[]).map(a=>`<div class="balls">${a.n.map(v=>`<span class="ball${win&&win.has(v)?' hit':''}">${v}</span>`).join('')}${a.x.map(v=>`<span class="ball x${wx&&wx.has(v)?' hit':''}">${v}</span>`).join('')}</div>`).join('')+`<div class="meta">${t.apuestas.length} apuesta${t.apuestas.length>1?'s':''} · ${eur(t.importe)}</div>`}
+  const n=days(t.fecha);
+  let st=s==='win'?`<span class="chip win">Premiado</span><span class="prize">${eur(t.premio)}</span>`
+    :s==='done'?`<span class="chip no">Sin premio</span>`
+    :n>0?`<span class="chip">Sorteo en ${n} día${n>1?'s':''}</span>`:n===0?`<span class="chip">Se sortea hoy</span>`:`<span class="chip">Esperando comprobación</span>`;
+  let res='';if(r){if(g.lot&&r.primero)res=`Gordo/1.º: <b>${esc(r.primero)}</b>${r.segundo?` · 2.º: ${esc(r.segundo)}`:''}${r.reintegros?` · reintegros: ${esc([].concat(r.reintegros).join(', '))}`:''}`;
+    else if(r.numeros)res=`Combinación ganadora: ${esc(r.numeros.join(' '))}${r.complementario!=null?` · C ${esc(r.complementario)}`:''}${r.reintegro!=null?` · R ${esc(r.reintegro)}`:''}${r.estrellas?` · ★ ${esc(r.estrellas.join(' '))}`:''}${r.clave!=null?` · clave ${esc(r.clave)}`:''}`}
+  return `<article class="t${s==='win'?' win':''}" style="--c:${g.c}">
+  <div class="stub"><span class="g">${esc(g.n)}</span><span><span class="d">${d.getDate()}</span><br><span class="m">${d.toLocaleDateString('es-ES',{month:'short',year:'2-digit'})}</span></span><span class="m">${d.toLocaleDateString('es-ES',{weekday:'short'})}</span></div>
+  <div class="body">${main}
+   <div class="status">${st}</div>
+   ${t.detalle?`<div class="det">${esc(t.detalle)}</div>`:''}
+   ${res?`<div class="res">${res}</div>`:''}
+   ${t.notas?`<div class="meta">${esc(t.notas)}</div>`:''}
+  </div>
+  <div class="tools"><button data-e="${esc(t.id)}">Editar</button><button data-d="${esc(t.id)}">Borrar</button></div></article>`}
+function render(){
+  const tod=today();
+  const sorted=[...tickets].sort((a,b)=>{const pa=state(a)==='pend',pb=state(b)==='pend';if(pa!==pb)return pa?-1:1;return pa?a.fecha.localeCompare(b.fecha):b.fecha.localeCompare(a.fecha)});
+  const vis=sorted.filter(t=>filter==='all'||state(t)===filter);
+  $('list').innerHTML=vis.length?vis.map(card).join(''):`<div class="empty">${tickets.length?'Nada en este filtro.':'Aún no has guardado ningún boleto. Añade tu primer décimo con el formulario.'}</div>`;
+  const jug=tickets.reduce((s,t)=>s+(Number(t.importe)||0),0),pre=tickets.reduce((s,t)=>s+(t.estado==='premiado'?Number(t.premio)||0:0),0);
+  const pend=tickets.filter(t=>state(t)==='pend');
+  $('sJug').textContent=eur(jug);$('sPre').textContent=eur(pre);$('sPen').textContent=pend.length;
+  const up=pend.filter(t=>t.fecha>=tod).sort((a,b)=>a.fecha.localeCompare(b.fecha))[0];
+  if(up){const n=days(up.fecha);$('sNext').textContent=n===0?'Hoy':n===1?'Mañana':`${n} días`;$('sNextL').textContent=`${G[up.juego].n}, ${fmtD(up.fecha)}`}
+  else{$('sNext').textContent='—';$('sNextL').textContent='próximo sorteo'}}
+$('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d){const t=tickets.find(x=>x.id===b.dataset.d);if(!t)return;
+    try{await store.del(t.id);toast('Boleto borrado',()=>store.restore(t))}catch{toast('No se pudo borrar')}}
+  if(b.dataset.e){const t=tickets.find(x=>x.id===b.dataset.e);if(!t)return;editId=t.id;setGame(t.juego,true);$('fecha').value=t.fecha;fechaHint();
+    if(G[t.juego].lot){$('numero').value=t.numero;$('decimos').value=t.decimos;$('precio').value=t.precio;$('parte').value=t.parte||100}
+    else{$('aps').innerHTML='';t.apuestas.forEach(a=>apRow(a.n.join(' '),a.x.join(' ')));$('importe').value=t.importe}
+    $('notas').value=t.notas||'';$('fT').textContent='Editar boleto';$('save').textContent='Guardar cambios';$('editActs').hidden=false;
+    document.querySelector('.card').scrollIntoView({behavior:'smooth',block:'start'})}};
+
+let tt,undoFn=null;function toast(m,undo){undoFn=undo||null;$('toastT').textContent=m;$('toastB').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true;undoFn=null},undo?8000:2500)}
+$('toastB').onclick=async()=>{const f=undoFn;undoFn=null;$('toast').hidden=true;if(f)try{await f()}catch{}};
+
+/* ---------- escáner ---------- */
+const SB_URL='https://izmtpbdmtzhjpwxzgicr.supabase.co',SB_KEY='sb_publishable_pJMwZanGBMBygA1cZNSK0A_ykxSZglE';
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};
+  im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
+function scanMsg(t,busy){$('scanS').hidden=false;$('scanS').classList.toggle('busy',!!busy);$('scanT').textContent=t}
+function fillFrom(r){
+  if(!r||r.error||!G[r.juego])throw r?.error||'No he reconocido el juego del boleto.';
+  editId=null;$('fT').textContent='Añadir boleto';$('save').textContent='Guardar boleto';$('editActs').hidden=true;
+  setGame(r.juego);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(r.fecha||''))$('fecha').value=r.fecha;fechaHint();
+  if(G[r.juego].lot){$('numero').value=String(r.numero??'').replace(/\D/g,'').padStart(5,'0').slice(-5);
+    $('decimos').value=Math.max(1,parseInt(r.decimos)||1);$('precio').value=Number(r.precio)||priceFor(r.juego,$('fecha').value);$('parte').value=100}
+  else{$('aps').innerHTML='';const a=Array.isArray(r.apuestas)?r.apuestas:[];(a.length?a:[{n:[],x:[]}]).forEach(x=>apRow([].concat(x.n||[]).join(' '),[].concat(x.x??[]).join(' ')));
+    $('importe').value=Number(r.importe)||($('aps').children.length*G[r.juego].p).toFixed(2)}
+  $('notas').value='Añadido con el escáner'}
+const SCAN_ERR={limit:'Has llegado al límite de escaneos de hoy. Añádelo a mano.',busy:'El lector está ocupado. Prueba en un minuto.',config:'El escáner no está configurado todavía.',auth:'Tu sesión ha caducado. Vuelve a entrar.'};
+$('scanIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+  $('scanImg').src=URL.createObjectURL(file);$('err').textContent='';scanMsg('Leyendo el boleto…',true);$('scanIn').disabled=true;
+  try{const imagen=await shrink(file);
+    const{data:{session}}=await sb.auth.getSession();if(!session)throw SCAN_ERR.auth;
+    const res=await fetch(SB_URL+'/functions/v1/loteria-escanear',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({imagen,hoy:today()})});
+    const r=await res.json().catch(()=>({error:'busy'}));
+    if(!res.ok)throw SCAN_ERR[r.error]||'No he podido leer el boleto. Prueba con más luz y el boleto entero en la foto.';
+    fillFrom(r);
+    let t;try{t=readForm()}catch(msg){scanMsg('Revisa los datos marcados y pulsa Guardar.');$('err').textContent=msg;return}
+    t.estado='pendiente';t.notas='Añadido con el escáner';
+    const row=await store.add(t);
+    const what=G[t.juego].lot?`${G[t.juego].n} ${t.numero}`:`${G[t.juego].n}, ${t.apuestas.length} apuesta${t.apuestas.length>1?'s':''}`;
+    scanMsg(`Añadido: ${what} · ${fmtD(t.fecha)}${r.aviso?' · Ojo: '+String(r.aviso).slice(0,140):''}`);
+    toast('Boleto añadido desde la foto',()=>store.del(row.id));resetForm()}
+  catch(er){scanMsg(typeof er==='string'?er:'No he podido leer el boleto. Prueba con más luz y el boleto entero en la foto.')}
+  finally{$('scanIn').disabled=false}};
+
+/* ---------- datos ---------- */
+const COLS='id,juego,fecha,numero,decimos,precio,parte,apuestas,importe,notas,estado,premio,detalle,comprobado,creado';
+const chk=({data,error})=>{if(error)throw error;return data};
+async function load(){
+  try{tickets=chk(await sb.from('loteria_boletos').select(COLS).order('fecha'));
+    const ids=[...new Set(tickets.filter(t=>t.estado!=='pendiente'||days(t.fecha)<=0).map(t=>t.juego+'_'+t.fecha))];
+    sorteos={};if(ids.length)for(const s of chk(await sb.from('loteria_sorteos').select('id,datos').in('id',ids)))sorteos[s.id]=s.datos||{};
+    $('storeNote').textContent='Guardado en tu cuenta · se comprueba cada noche tras los sorteos.'}
+  catch{$('storeNote').textContent='No se han podido cargar tus boletos. Revisa la conexión.'}
+  render()}
+const store={
+  add:async t=>{const row=chk(await sb.from('loteria_boletos').insert(t).select(COLS).single());await load();return row},
+  upd:async(id,t)=>{chk(await sb.from('loteria_boletos').update(t).eq('id',id));await load()},
+  del:async id=>{chk(await sb.from('loteria_boletos').delete().eq('id',id));await load()},
+  restore:async t=>{chk(await sb.from('loteria_boletos').insert(t));await load()}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)load()});
+
+/* ---------- acceso ---------- */
+let user=null,mode='in';
+const HERE=location.origin+location.pathname;
+function setMode(m){mode=m;$('aErr').textContent='';$('aOk').textContent='';
+  for(const b of $('aTabs').children)b.setAttribute('aria-pressed',b.dataset.m===m);
+  $('aTabs').hidden=m==='reset'||m==='newpass';$('aMailW').hidden=m==='newpass';$('aPassW').hidden=m==='reset';$('aForgot').hidden=m!=='in';
+  $('aT').textContent={in:'Entra con tu correo',up:'Crea tu cuenta',reset:'Recupera tu contraseña',newpass:'Elige una contraseña nueva'}[m];
+  $('aGo').textContent={in:'Entrar',up:'Crear cuenta',reset:'Enviarme el enlace',newpass:'Guardar contraseña'}[m];
+  $('aPassH').textContent=m==='in'?'':'mínimo 6 caracteres';
+  $('aPass').autocomplete=m==='in'?'current-password':'new-password'}
+$('aTabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+$('aForgot').onclick=()=>setMode('reset');
+const AERR=m=>/Invalid login/i.test(m)?'Correo o contraseña incorrectos.':/not confirmed/i.test(m)?'Confirma tu correo: te enviamos un enlace al registrarte.':/already registered/i.test(m)?'Ese correo ya tiene cuenta. Entra con él.':/rate limit|seconds/i.test(m)?'Demasiados intentos. Espera un poco.':/Password/i.test(m)?'La contraseña debe tener al menos 6 caracteres.':'No se ha podido completar. Inténtalo de nuevo.';
+$('af').onsubmit=async e=>{e.preventDefault();$('aErr').textContent='';$('aOk').textContent='';
+  const email=$('aMail').value.trim(),password=$('aPass').value;
+  if(mode!=='newpass'&&!/^\S+@\S+\.\S+$/.test(email)){$('aErr').textContent='Escribe un correo válido.';return}
+  if(mode!=='reset'&&password.length<6){$('aErr').textContent='La contraseña debe tener al menos 6 caracteres.';return}
+  $('aGo').disabled=true;
+  try{let r;
+    if(mode==='in')r=await sb.auth.signInWithPassword({email,password});
+    else if(mode==='up'){r=await sb.auth.signUp({email,password,options:{emailRedirectTo:HERE}});
+      if(!r.error&&!r.data.session){$('aOk').textContent='Te hemos enviado un correo. Pulsa el enlace para confirmar la cuenta y luego entra aquí.';setMode('in');$('aOk').textContent='Revisa tu correo y confirma la cuenta; después entra con tu contraseña.'}}
+    else if(mode==='reset'){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE});if(!r.error)$('aOk').textContent='Si hay una cuenta con ese correo, te llegará un enlace para cambiar la contraseña.'}
+    else{r=await sb.auth.updateUser({password});if(!r.error){toast('Contraseña cambiada');show(r.data.user)}}
+    if(r?.error)$('aErr').textContent=AERR(r.error.message||'')}
+  catch{$('aErr').textContent='Sin conexión. Inténtalo de nuevo.'}
+  $('aGo').disabled=false};
+$('logout').onclick=async()=>{await sb.auth.signOut();tickets=[];render();show(null)};
+function show(u){user=u;
+  $('authBox').hidden=!!u;$('app').hidden=!u;$('who').hidden=!u;$('scanBox').hidden=!u;
+  if(u){$('whoMail').textContent=u.email||'';setMode('in');load()}
+  else $('storeNote').textContent='Entra con tu correo para ver tus boletos.'}
+setGame(game);
+sb.auth.onAuthStateChange((ev,s)=>{
+  if(ev==='PASSWORD_RECOVERY'){$('authBox').hidden=false;$('app').hidden=true;setMode('newpass');return}
+  if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='SIGNED_OUT'){const u=s?.user||null;if((u?.id||null)!==(user?.id||null)||ev==='INITIAL_SESSION')setTimeout(()=>show(u),0)}});
+}
+
+</script>
+</body>
+</html>
