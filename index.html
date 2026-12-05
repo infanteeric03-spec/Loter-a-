@@ -217,13 +217,19 @@ textarea{min-height:64px;resize:vertical}
 <style>
 .foot{font-size:14px;color:var(--mute)}
 .foot p{max-width:75ch;margin:0 0 8px}
+.info summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font-weight:600;color:var(--ink)}
+.info summary::-webkit-details-marker{display:none}
+.info summary svg{width:18px;height:18px;transition:transform .2s}
+.info[open] summary svg{transform:rotate(180deg)}
+.info[open] summary{margin-bottom:6px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
 .toast button{background:transparent;border:1px solid currentColor;border-radius:8px;color:inherit;min-height:36px;padding:0 12px}
 </style>
-<footer class="band foot"><div class="wrap">
-  <p><b>Cómo se comprueba.</b> Cada noche, después de los sorteos, Claude consulta los resultados oficiales de Loterías y Apuestas del Estado, revisa los boletos cuya fecha ya ha pasado y anota aquí el premio. Para Lotería Nacional, Navidad y El Niño cuenta premios mayores, aproximaciones, centenas, terminaciones, pedrea y reintegro; para Primitiva, Bonoloto, Euromillones y El Gordo, los aciertos por categoría.</p>
+<footer class="band foot"><div class="wrap"><details class="info">
+  <summary>Cómo se comprueban los premios<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <p>El día de cada sorteo, cuando ya hay resultados, Claude consulta los resultados oficiales de Loterías y Apuestas del Estado, revisa los boletos de ese sorteo y anota aquí el premio. Navidad y El Niño se comprueban por la tarde; el resto, por la noche. Para Lotería Nacional, Navidad y El Niño cuenta premios mayores, aproximaciones, centenas, terminaciones, pedrea y reintegro; para Primitiva, Bonoloto, Euromillones y El Gordo, los aciertos por categoría.</p>
   <p>Los importes son orientativos: antes de cobrar, confírmalo en un punto de venta o en <a href="https://www.loteriasyapuestas.es">loteriasyapuestas.es</a>. Los premios de más de 40.000 € tributan un 20 % sobre lo que exceda.</p>
-</div></footer>
+</details></div></footer>
 <div id="toast" class="toast" hidden role="status"><span id="toastT"></span><button id="toastB">Deshacer</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
