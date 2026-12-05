@@ -106,10 +106,10 @@ dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
 </style>
 <style>
 .top{padding-top:60px;padding-bottom:0}
-.hd{position:relative;min-height:120px}
-.who{position:relative;z-index:2}
+.hd{position:relative;min-height:128px}
+.who{position:relative;z-index:2;top:-22px}
 .who button{background:var(--bg)}
-.bola{position:absolute;right:0;top:12px;z-index:1;width:112px;height:112px;border-radius:50%;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 32px;gap:0;
+.bola{position:absolute;right:0;top:22px;z-index:1;width:112px;height:112px;border-radius:50%;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 32px;gap:0;
   background:rgba(200,16,46,.38);border:1.5px solid rgba(242,193,78,.5);box-shadow:none}
 .bola::before{content:"";position:absolute;top:-7px;left:50%;width:22px;height:10px;margin-left:-11px;border-radius:3px 3px 1px 1px;background:rgba(242,193,78,.6)}
 .bola small{font:600 11px/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em;opacity:.8;position:relative;z-index:1}
@@ -118,7 +118,9 @@ dialog#sheet::backdrop{background:rgba(0,0,0,.55)}
 .bola:focus-visible{outline-color:var(--gold)}
 .sumP{margin:2px 0 10px;padding-right:124px}
 .sumP .sum{margin:0}
-.filt .chips{padding:14px 12px 6px 2px}
+.filt .chips{padding:12px 12px 2px 2px}
+.filt h2{margin:0 0 -4px}
+.filt{margin-bottom:6px}
 .filt button{position:relative}
 .filt .n{position:absolute;top:-9px;right:-3px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#103d30;font:800 12px/22px Archivo,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg)}
 .filt .n.z{background:rgba(255,255,255,.28);color:var(--ink)}
