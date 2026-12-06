@@ -688,16 +688,26 @@ function tickItem(k,fecha,r){const g=G[k]||G.nacional,d=parse(fecha),f=`${wS(d).
   else if(r.numeros){body=bl(r.numeros)+(r.complementario!=null?` <em>C</em>${bl(r.complementario,'x')}`:'')+(r.reintegro!=null?` <em>R</em>${bl(r.reintegro,'x')}`:'')+(r.estrellas?` <em>★</em>${bl(r.estrellas,'s')}`:'')+(r.clave!=null?` <em>clave</em>${bl(r.clave,'x')}`:'')}
   else return '';
   return `<span class="ti"><b>${esc(g.n)}</b> ${esc(f)} ${body}</span>`}
-async function loadTicker(){
+let tickKick=0;
+async function tickRows(){
+  const best={};
+  for(const t of ['loteria_ultimos','loteria_sorteos']){
+    try{for(const s of chk(await sb.from(t).select('id,datos').order('id',{ascending:false}).limit(150))){
+      const m=String(s.id).match(/^([a-z]+)_(\d{4}-\d{2}-\d{2})$/);if(!m||!G[m[1]]||!s.datos)continue;
+      if(!best[m[1]]||m[2]>best[m[1]].f)best[m[1]]={f:m[2],r:s.datos}}}catch{}}
+  return best}
+function paintTicker(best){
   const box=$('tick'),tr=$('tickT');
-  try{const rows=chk(await sb.from('loteria_sorteos').select('id,datos').order('id',{ascending:false}).limit(150));
-    const best={};
-    for(const s of rows){const m=String(s.id).match(/^([a-z]+)_(\d{4}-\d{2}-\d{2})$/);if(!m||!G[m[1]]||!s.datos)continue;if(!best[m[1]]||m[2]>best[m[1]].f)best[m[1]]={f:m[2],r:s.datos}}
-    const items=Object.entries(best).sort((a,b)=>b[1].f.localeCompare(a[1].f)).map(([k,v])=>tickItem(k,v.f,v.r)).filter(Boolean);
-    const one=items.length?items.join(''):`<span class="ti">Aquí verás los últimos resultados en cuanto se guarden los de cada sorteo.</span>`;
-    tr.innerHTML=one+one;tr.style.setProperty('--d',Math.max(25,Math.round(one.replace(/<[^>]+>/g,'').length*.2))+'s');
-    box.hidden=false}
-  catch{box.hidden=true}}
+  const items=Object.entries(best).sort((a,b)=>b[1].f.localeCompare(a[1].f)).map(([k,v])=>tickItem(k,v.f,v.r)).filter(Boolean);
+  const one=items.length?items.join(''):`<span class="ti">Buscando los últimos resultados…</span>`;
+  tr.innerHTML=one+one;tr.style.setProperty('--d',Math.max(25,Math.round(one.replace(/<[^>]+>/g,'').length*.2))+'s');
+  box.hidden=false}
+async function loadTicker(){
+  try{paintTicker(await tickRows())}catch{$('tick').hidden=true;return}
+  if(tickKick)return;tickKick=1;
+  try{const{data:{session}}=await sb.auth.getSession();if(!session)return;
+    fetch(SB_URL+'/functions/v1/loteria-resultados',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'})
+      .then(r=>r.ok?r.json():null).then(j=>{if(j&&j.lanzados>0)setTimeout(async()=>{try{paintTicker(await tickRows())}catch{}},30000)}).catch(()=>{})}catch{}}
 
 /* ---------- datos ---------- */
 const COLS='id,juego,fecha,numero,decimos,precio,parte,apuestas,importe,notas,estado,premio,detalle,comprobado,creado';
