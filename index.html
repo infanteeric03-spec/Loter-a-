@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mis décimos</title>
-<meta name="theme-color" content="#0b1626">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1626" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -788,5 +789,34 @@ sb.auth.onAuthStateChange((ev,s)=>{
 }
 
 </script>
+<style>
+/* MODO CLARO: se activa solo si el móvil usa tema claro */
+@media (prefers-color-scheme:light){
+:root{color-scheme:light;--bg:#f4f1ea;--paper:#fff;--row:#fff;--ink:#14202f;--mute:#56627a;--line:rgba(20,32,47,.16);--red:#d1203a;--redd:#b3122f;--gold:#8a5a00;--goldbg:rgba(176,122,0,.12);--ok:#0b7f50}
+body,dialog#sheet{background-image:none}
+.tile,.tile.wide{--gold:#f5c451}
+body .scan,.filt .n,.busyin button,.winbtn,.ball.hit{background:#f2b632;color:#1a1305}
+.ball.hit{border-color:#f2b632}
+.more-btn{border-color:rgba(20,32,47,.4)}
+body .filt button[aria-pressed=true],body .auth .tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.filt .n.z{background:rgba(20,32,47,.16);color:var(--ink)}
+.spin{border-color:rgba(20,32,47,.15);border-top-color:#d99a00}
+.tick{background:#ece6d8;border-bottom-color:rgba(176,122,0,.35)}
+.tick::before{background:linear-gradient(90deg,#ece6d8,transparent)}.tick::after{background:linear-gradient(270deg,#ece6d8,transparent)}
+.ti .tb{border-color:rgba(138,90,0,.55)}.ti .tb.s{background:rgba(176,122,0,.16)}
+.next,dialog#win{border-color:rgba(176,122,0,.4)}
+.keep{border-color:rgba(176,122,0,.45)}
+body .scan{box-shadow:0 8px 22px rgba(20,32,47,.28)}
+.rc{background:rgba(20,32,47,.07)}
+.rc.pe{background:rgba(176,122,0,.14);color:#8a5a00}
+.rc.wn{background:#0f9d63;color:#fff}
+.rc.no{background:rgba(20,32,47,.07);color:#5b6678}
+.r.win{box-shadow:0 0 0 2px #0f9d63}
+.toast{background:var(--ink);color:#fff}
+.toast button{background:rgba(255,255,255,.18);color:#fff}
+dialog#pick::backdrop,dialog#busy::backdrop,dialog#sheet::backdrop{background:rgba(20,32,47,.5)}
+dialog#win::backdrop{background:rgba(20,32,47,.65)}
+}
+</style>
 </body>
 </html>
