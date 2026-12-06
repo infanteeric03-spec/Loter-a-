@@ -280,6 +280,80 @@ dialog#win::backdrop{background:rgba(5,10,18,.8)}
 .confetti i{position:absolute;top:0;width:8px;height:14px;border-radius:2px;animation:cf 3s linear infinite}
 @keyframes cf{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(420px) rotate(540deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.confetti{display:none}}
+dialog#pick,dialog#busy{border:1px solid var(--line);padding:0;background:var(--bg);color:var(--ink);border-radius:22px}
+dialog#pick::backdrop,dialog#busy::backdrop{background:rgba(0,0,0,.6)}
+dialog#pick{width:min(420px,calc(100% - 24px));margin:auto auto 12px}
+.keep{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--goldbg);border:1px solid rgba(242,193,78,.45);font-size:14px;line-height:1.4}
+.keep svg{width:20px;height:20px;flex:none;color:var(--gold);margin-top:1px}
+.pickin{padding:14px;display:grid;gap:8px}
+.pickin h2{font-size:18px;margin:4px 4px 6px}
+.pickin button{display:flex;align-items:center;gap:12px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--row);padding:0 16px;font-size:17px;font-weight:600;text-align:left}
+.pickin button svg{width:26px;height:26px;flex:none;color:var(--gold)}
+.pickin .cx{justify-content:center;background:transparent;border:0;color:var(--mute);font-weight:500}
+dialog#busy:focus,dialog#busy:focus-visible{outline:none}
+dialog#busy{width:min(320px,calc(100% - 40px));text-align:center}
+.busyin{padding:18px;display:grid;gap:12px;justify-items:center}
+.busyin img{max-width:100%;max-height:42dvh;object-fit:contain;border-radius:12px;border:1px solid var(--line)}
+.busyin p{margin:0;font-weight:600;font-size:16px}
+.spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.25);border-top-color:var(--gold);border-radius:50%;animation:sp .8s linear infinite}
+.busyin button{min-height:48px;border-radius:12px;border:0;background:var(--gold);color:#1a1305;font-weight:700;padding:0 28px}
+/* ===== ESTILO MEDIANOCHE (colores lisos) ===== */
+.top{padding-top:56px;padding-bottom:0}
+.hd{min-height:0}
+.who button{background:transparent}
+main#app{padding-bottom:110px}
+.sec{margin:20px 0 10px;font:700 13px/1 Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between}
+.list .sec{margin:14px 2px 0}.list .sec:first-child{margin-top:4px}
+.next{margin-top:14px;background:var(--paper);border:1px solid rgba(245,196,81,.35);border-radius:20px;padding:14px;display:flex;gap:14px;align-items:center}
+.ring{width:64px;height:64px;border-radius:50%;border:3px solid var(--gold);display:grid;place-items:center;text-align:center;flex:none}
+.ring b{font:800 22px/1 Archivo,sans-serif;display:block}.ring small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.nx h2{margin:0;font:700 17px/1.2 Inter,sans-serif}.nx p{margin:3px 0 0;font-size:14px;color:var(--mute)}.nx .g,.nx b.g{color:var(--gold);font-weight:700}.nx b{color:var(--ink)}.nx .tot{font-size:12px;margin-top:6px}
+.note{margin:10px 2px 0;color:var(--redd)}
+#scanBox{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));z-index:20}
+body .scan{width:auto;min-height:58px;height:58px;padding:0 22px 0 18px;border-radius:999px;font:800 16px Inter,sans-serif;gap:10px;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+.scan svg{width:24px;height:24px}
+.tiles{gap:10px;margin-bottom:20px}
+body .tile{border-radius:18px;box-shadow:none;min-height:96px;padding:14px;gap:10px}
+body .tile.wide{min-height:88px;padding:16px}
+.tile .th{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tile .gi{width:26px;height:26px;color:var(--gold);flex:none}
+.tile small{color:rgba(255,255,255,.85)}
+.more-btn{min-height:46px;color:var(--mute);border-color:var(--line);font-size:15px}
+.filt h2{font-size:20px}
+.r{display:block;border-radius:16px;border-left:7px solid var(--c);background:var(--paper)}
+.r summary{padding:0;gap:0;align-items:stretch;min-height:76px}
+.dayt{width:62px;height:auto;border-radius:0;background:none;color:var(--ink);padding:12px 0 12px 8px;gap:2px}
+.dayt i{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.rm{padding:12px 8px;display:flex;flex-direction:column;justify-content:center}
+.rn{font:700 20px/1.1 ui-monospace,Menlo,Consolas,monospace;font-stretch:normal;letter-spacing:.12em}
+.rt{font-size:18px;font-weight:700}
+.stub{position:relative;border-left:2px dashed var(--bg);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 8px 0 12px;min-width:104px}
+.stub::before,.stub::after{content:"";position:absolute;left:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.stub::before{top:-8px}.stub::after{bottom:-8px}
+.sc{display:flex;flex-direction:column;align-items:center;gap:2px}
+.rc{border:0;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;background:rgba(255,255,255,.08)}
+.rc.pe{background:rgba(245,196,81,.16);color:var(--gold)}
+.rc.wn{background:#1fbf7a;color:#04251a}
+.rc.no{background:rgba(255,255,255,.08);color:#8c99ac;padding:4px 10px}
+.rp{font:800 18px Archivo,sans-serif;color:var(--ok)}
+.r.win{background:var(--paper);box-shadow:0 0 0 2px #1fbf7a}
+.r.done{opacity:.66}
+.chip.win{background:#1fbf7a;color:#04251a;border-color:#1fbf7a}
+dialog#win{border:1px solid rgba(245,196,81,.5);border-radius:26px;padding:0;background:var(--paper);color:var(--ink);width:min(340px,calc(100% - 32px));overflow:visible}
+dialog#win::backdrop{background:rgba(5,10,18,.8)}
+.winin{position:relative;padding:26px 20px 18px;text-align:center}
+.winlab{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.winin h3{margin:6px 0 0;font:800 28px/1.1 Inter,sans-serif}
+.winamt{font:800 52px/1.1 Archivo,sans-serif;color:var(--ok);margin:8px 0 2px}
+.winin p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.wl{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--bg);border-left:6px solid var(--c);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+.wl b{color:var(--ok);font:800 17px Archivo,sans-serif;white-space:nowrap}
+.winbtn{width:100%;margin-top:6px;min-height:52px;border:0;border-radius:14px;background:var(--gold);color:#1a1305;font-weight:800;font-size:16px}
+.wincx{margin-top:4px;min-height:44px;background:none;border:0;color:var(--mute);font-size:14px}
+.confetti{position:absolute;left:0;right:0;top:-12px;height:0;pointer-events:none}
+.confetti i{position:absolute;top:0;width:8px;height:14px;border-radius:2px;animation:cf 3s linear infinite}
+@keyframes cf{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(420px) rotate(540deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}}
 dialog#cam{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#000;color:#fff;overflow:hidden}
 dialog#cam:focus,dialog#cam:focus-visible{outline:none}
 #camV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -295,7 +369,6 @@ dialog#cam:focus,dialog#cam:focus-visible{outline:none}
 #camX{position:absolute;left:20px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:999px;min-height:48px;padding:0 18px;font-weight:600}
 @keyframes sp{to{transform:rotate(1turn)}}
 </style>
-<dialog id="cam" aria-label="Cámara"><video id="camV" playsinline muted autoplay></video><div class="camF"><i></i><i></i><i></i><i></i></div><div class="camT">Encaja las 4 esquinas del boleto dentro del marco</div><div class="camB"><button type="button" id="camX">Cancelar</button><button type="button" id="camShot" aria-label="Hacer foto"></button></div></dialog>
 <dialog id="win" aria-labelledby="winT"><div class="winin"><div class="confetti" id="confetti" aria-hidden="true"></div>
   <div class="winlab">Tienes premio</div><h3 id="winT">¡Has ganado!</h3><div class="winamt" id="winAmt">0,00 €</div><p id="winSub"></p>
   <div id="winList"></div><button type="button" class="winbtn" id="winGo">Ver detalle</button><button type="button" class="wincx" id="winX">Cerrar</button></div></dialog>
@@ -543,17 +616,7 @@ $('busy').addEventListener('cancel',e=>{if($('busyX').hidden)e.preventDefault()}
 $('busyX').onclick=closeBusy;
 $('scanBtn').onclick=()=>$('pick').showModal();
 $('pickX').onclick=()=>$('pick').close();
-$('pickCam').onclick=()=>{$('pick').close();openCam()};
-let camStream=null;
-async function openCam(){
-  if(!navigator.mediaDevices?.getUserMedia){$('scanCam').click();return}
-  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false});
-    const v=$('camV');v.srcObject=camStream;$('cam').showModal();v.play().catch(()=>{})}
-  catch{camStream=null;$('scanCam').click()}}
-function closeCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('camV').srcObject=null;if($('cam').open)$('cam').close()}
-$('camX').onclick=closeCam;$('cam').addEventListener('cancel',()=>closeCam());
-$('camShot').onclick=()=>{const v=$('camV');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
-  c.toBlob(b=>{closeCam();if(b)scanFile(new File([b],'boleto.jpg',{type:'image/jpeg'}))},'image/jpeg',.92)};
+$('pickCam').onclick=()=>{$('pick').close();$('scanCam').click()};
 $('pickGal').onclick=()=>{$('pick').close();$('scanIn').click()};
 $('pick').addEventListener('click',e=>{if(e.target===$('pick'))$('pick').close()});
 function fillFrom(r){
