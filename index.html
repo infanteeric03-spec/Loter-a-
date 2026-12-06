@@ -699,7 +699,7 @@ async function tickRows(){
 function paintTicker(best){
   const box=$('tick'),tr=$('tickT');
   const items=Object.entries(best).sort((a,b)=>b[1].f.localeCompare(a[1].f)).map(([k,v])=>tickItem(k,v.f,v.r)).filter(Boolean);
-  const one=items.length?items.join(''):`<span class="ti">Buscando los últimos resultados…</span>`;
+  const one=items.length?items.join(''):`<span class="ti">Aquí aparecerán los resultados de cada sorteo en cuanto se haya celebrado.</span>`;
   tr.innerHTML=one+one;tr.style.setProperty('--d',Math.max(25,Math.round(one.replace(/<[^>]+>/g,'').length*.2))+'s');
   box.hidden=false}
 async function loadTicker(){
