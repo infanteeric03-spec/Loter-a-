@@ -381,7 +381,7 @@ dialog#win::backdrop{background:rgba(5,10,18,.8)}
 <dialog id="win" aria-labelledby="winT"><div class="winin"><div class="confetti" id="confetti" aria-hidden="true"></div>
   <div class="winlab">Tienes premio</div><h3 id="winT">¡Has ganado!</h3><div class="winamt" id="winAmt">0,00 €</div><p id="winSub"></p>
   <div id="winList"></div><button type="button" class="winbtn" id="winGo">Ver detalle</button><button type="button" class="wincx" id="winX">Cerrar</button></div></dialog>
-<dialog id="res" aria-label="Últimos resultados"><div class="resin"><div class="reshd"><h2>Últimos resultados</h2><button type="button" id="resX" aria-label="Cerrar">✕</button></div><div id="resB"></div><p class="reshint">Resultados de cada juego tal como se han guardado. Para comprobar tus boletos se usan siempre los datos oficiales del día del sorteo.</p></div></dialog>
+<dialog id="res" aria-label="Últimos resultados"><div class="resin"><div class="reshd"><h2>Últimos resultados</h2><button type="button" id="resX" aria-label="Cerrar">✕</button></div><button type="button" id="resGo" class="resgo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span>Buscar los últimos sorteos</span></button><p id="resSt" class="resst" role="status" aria-live="polite"></p><div id="resB"></div><p class="reshint">Resultados de cada juego tal como se han guardado. Para comprobar tus boletos se usan siempre los datos oficiales del día del sorteo.</p></div></dialog>
 <dialog id="pick" aria-label="Escanear boleto"><div class="pickin"><h2>Escanear boleto</h2>
   <button type="button" id="pickCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Hacer una foto</button>
   <button type="button" id="pickGal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg>Elegir de la galería</button>
@@ -705,12 +705,12 @@ function resCard(k,f,r){const g=G[k],d=parse(f),n=-days(f);
   else if(r.numeros){b=row(k==='euromillones'||k==='gordo'?'Números':'Combinación ganadora',bs(r.numeros))+`<div class="rtwo">${(r.complementario!=null?row('Complementario',bs(r.complementario,'x')):'')+(r.reintegro!=null?row('Reintegro',bs(r.reintegro,'x')):'')+(r.estrellas?row('Estrellas',bs(r.estrellas,'s')):'')+(r.clave!=null?row('Clave',bs(r.clave,'x')):'')}</div>`}
   const nx=nextDraw(k),dn=days(nx);
   return `<section class="rcard" style="--c:${g.c}"><h3>${esc(g.n)}</h3><div class="rd">${esc(cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))} · ${rel}</div>${b}<div class="rnext">Próximo sorteo: ${esc(wS(parse(nx)).toLowerCase())} ${parse(nx).getDate()} ${esc(mS(parse(nx)))}${dn===0?' (hoy)':dn===1?' (mañana)':` (en ${dn} días)`}</div></section>`}
-function openRes(){
+function openRes(keep){
   const ent=Object.entries(tickBest).filter(([k,v])=>tickItem(k,v.f,v.r)).sort((a,b)=>b[1].f.localeCompare(a[1].f));
   const rest=Object.keys(G).filter(k=>!ent.some(e=>e[0]===k));
   let h=ent.length?ent.map(([k,v])=>resCard(k,v.f,v.r)).join(''):'<p class="rnone">Aún no hay resultados guardados. Aparecerán en cuanto se haya celebrado cada sorteo.</p>';
   if(ent.length&&rest.length)h+='<p class="rnone">Sin resultado guardado todavía: '+rest.map(k=>`<b>${esc(G[k].n)}</b>`).join(', ')+'.</p>';
-  $('resB').innerHTML=h;$('res').showModal()}
+  $('resB').innerHTML=h;if(!keep)$('resSt').textContent='';if(!$('res').open)$('res').showModal()}
 $('tick').onclick=openRes;
 $('tick').setAttribute('role','button');$('tick').tabIndex=0;$('tick').setAttribute('aria-label','Ver los últimos resultados');
 $('tick').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openRes()}};
@@ -731,12 +731,33 @@ function paintTicker(best){
   const one=items.length?items.join(''):`<span class="ti">Aquí aparecerán los resultados de cada sorteo en cuanto se haya celebrado.</span>`;
   tr.innerHTML=one+one;tr.style.setProperty('--d',Math.max(25,Math.round(one.replace(/<[^>]+>/g,'').length*.2))+'s');
   box.hidden=false}
+async function kickSearch(force){
+  const{data:{session}}=await sb.auth.getSession();if(!session)return null;
+  const r=await fetch(SB_URL+'/functions/v1/loteria-resultados',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({force:!!force})});
+  return r.ok?r.json():null}
 async function loadTicker(){
   try{paintTicker(await tickRows())}catch{$('tick').hidden=true;return}
   if(tickKick)return;tickKick=1;
-  try{const{data:{session}}=await sb.auth.getSession();if(!session)return;
-    fetch(SB_URL+'/functions/v1/loteria-resultados',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'})
-      .then(r=>r.ok?r.json():null).then(j=>{if(j&&j.lanzados>0)setTimeout(async()=>{try{paintTicker(await tickRows())}catch{}},30000)}).catch(()=>{})}catch{}}
+  try{const j=await kickSearch(false);if(j&&j.lanzados>0)setTimeout(async()=>{try{paintTicker(await tickRows())}catch{}},30000)}catch{}}
+let resBusy=false;
+async function resSearch(){
+  if(resBusy)return;resBusy=true;const btn=$('resGo'),st=$('resSt');btn.disabled=true;
+  const n0=Object.keys(tickBest).length+Object.values(tickBest).map(v=>v.f).join('');
+  try{
+    st.textContent='Buscando los resultados…';
+    const j=await kickSearch(true);
+    if(!j){st.textContent='No se ha podido buscar ahora. Inténtalo de nuevo en un rato.';return}
+    if(j.lanzados===0){
+      st.textContent=j.esperando>0?'Se ha buscado hace poco. Espera unos minutos antes de volver a intentarlo.':'Ya tienes los últimos resultados de todos los sorteos celebrados.';
+      paintTicker(await tickRows());openRes(true);return}
+    for(let i=0;i<8;i++){
+      await new Promise(r=>setTimeout(r,6000));
+      const b=await tickRows();paintTicker(b);openRes(true);
+      if(Object.keys(b).length+Object.values(b).map(v=>v.f).join('')!==n0){st.textContent='Resultados actualizados.';return}}
+    st.textContent='No se han encontrado resultados nuevos. Puede que el sorteo aún no se haya publicado.';
+  }catch{st.textContent='No se ha podido buscar ahora. Inténtalo de nuevo en un rato.'}
+  finally{btn.disabled=false;resBusy=false}}
+$('resGo').onclick=resSearch;
 
 /* ---------- datos ---------- */
 const COLS='id,juego,fecha,numero,decimos,precio,parte,apuestas,importe,notas,estado,premio,detalle,comprobado,creado';
@@ -831,6 +852,9 @@ dialog#res::backdrop{background:rgba(0,0,0,.6)}
 .rb.x{border-style:dashed;border-color:var(--mute)}
 .rb.s{background:var(--gold);border-color:var(--gold);color:#1a1305}
 .rb.big{min-width:auto;padding:0 14px;letter-spacing:.12em;font-size:22px}
+.resgo{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;border:1px solid var(--line);background:var(--row);color:var(--ink);font:600 15px/1 inherit;cursor:pointer;margin-bottom:6px}
+.resgo svg{color:var(--gold)}.resgo[disabled]{opacity:.65}.resgo[disabled] svg{animation:rsp 1s linear infinite}@keyframes rsp{to{transform:rotate(360deg)}}
+.resst{min-height:18px;font-size:13px;color:var(--mute);margin:2px 2px 10px}
 .rtwo{display:flex;flex-wrap:wrap;gap:0 26px}.rtwo .rrow{flex:none}
 .rnext{font-size:13px;color:var(--mute);margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
 .rnone{font-size:14px;color:var(--mute);margin:0 0 8px}
